@@ -82,6 +82,16 @@ class VisualContractTests(WorkspaceTest):
         self.assertEqual(d.load(args.review)['slides'][0]['figure_framing'],'pending')
         self.assertIn('Slide 1: figure_framing not passed',self.gate_errors(args))
 
+    def test_style_only_reference_cannot_supply_original_evidence(self):
+        brief=d.load(self.brief)
+        brief['sources'].append(dict(brief['sources'][0],id='STYLE',role='style_reference'))
+        self.save_confirmed_brief(brief)
+        asset=self.add_figure()
+        for kind in ['original_figure','source_table']:
+            asset.update(source_id='STYLE',kind=kind)
+            d.write(self.figures,{'figures':[asset]})
+            self.assertIn('style_reference',str(w.preflight_report(self.project)['errors']))
+
     def test_navigation_uses_section_ids_and_requires_valid_mapping(self):
         style,plan=self.enable_visual_policy()
         # The old human-readable planning label is not a stable navigation key.

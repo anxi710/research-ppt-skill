@@ -292,6 +292,21 @@ class WorkflowTests(WorkspaceTest):
     def test_claim_without_locator_fails(self):
         p=self.project/'analysis/evidence.json';v=d.load(p);v['claims'][0].update(kind='source_claim',locator='');d.write(p,v)
         self.assert_preflight_fails()
+    def test_style_reference_cannot_support_evidence_even_in_a_mixed_citation(self):
+        brief=d.load(self.brief)
+        brief['sources'].append(dict(brief['sources'][0],id='STYLE',role='style_reference'))
+        self.save_confirmed_brief(brief)
+        path=self.project/'analysis/evidence.json';data=d.load(path)
+        for kind in ['source_claim','author_interpretation','presenter_analysis']:
+            for refs in [['STYLE'],['S1','STYLE'],['S1'],None,'S1',[{}],['S404']]:
+                with self.subTest(kind=kind,refs=refs):
+                    data['claims'][0].update(kind=kind,source_ids=refs)
+                    d.write(path,data)
+                    report=w.preflight_report(self.project)
+                    self.assertEqual(report['status'],'pass' if refs==['S1'] else 'fail',report)
+        data['claims'][0].update(source_ids=['STYLE']);d.write(path,data)
+        with self.assertRaisesRegex(ValueError,'style_reference'):
+            self.handoff('style-as-evidence')
     def test_pending_style_fails(self):
         d.write(self.profile,{'review_status':'pending'});self.assert_preflight_fails()
     def test_unknown_visual_fails(self):

@@ -587,11 +587,15 @@ def preflight_report(root: Path, *, template_snapshot: Path | None=None) -> dict
                 output_paths.add(path)
             except (ValueError,OSError,RuntimeError) as exc:errors.append(f'Delivery: {kind}: {exc}')
     if not sources:errors.append('No source inventory')
+    style_ids=set()
     for src in sources:
         sid=src.get('id')
-        if not nonempty(sid) or sid in source_ids:errors.append('Invalid/duplicate source ID')
+        if not nonempty(sid) or sid in source_ids:
+            errors.append('Invalid/duplicate source ID')
+            continue
         source_ids.add(sid)
-        if src.get('role') != 'style_reference' and (not nonempty(src.get('version')) or src['version'].startswith('Specify')):
+        if src.get('role')=='style_reference':style_ids.add(sid)
+        elif not nonempty(src.get('version')) or src['version'].startswith('Specify'):
             errors.append(f'Source {sid}: exact version not recorded')
         try:
             path=under(root,src.get('path',''))
@@ -607,7 +611,10 @@ def preflight_report(root: Path, *, template_snapshot: Path | None=None) -> dict
         if not nonempty(claim.get('statement')):errors.append(f'{cid}: statement missing')
         if claim.get('review_status')!='verified':errors.append(f'{cid}: evidence not reviewed')
         refs=claim.get('source_ids',[])
-        if any(s not in source_ids for s in refs):errors.append(f'{cid}: unknown source reference')
+        if not string_list(refs) or not source_ids.issuperset(refs):
+            errors.append(f'{cid}: source_ids must list known source IDs')
+        elif style_ids.intersection(refs):
+            errors.append(f'{cid}: a style_reference cannot support evidence')
         if claim.get('kind')!='illustration' and (not refs or not nonempty(claim.get('locator'))):
             errors.append(f'{cid}: factual/analytical claim lacks source locator')
         if claim.get('unresolved_blocker'):errors.append(f'{cid}: unresolved evidence blocker')
@@ -616,9 +623,11 @@ def preflight_report(root: Path, *, template_snapshot: Path | None=None) -> dict
         fid=asset.get('id')
         if not nonempty(fid) or fid in asset_ids:errors.append('Invalid/duplicate figure ID')
         asset_ids.add(fid)
-        if asset.get('source_id') and asset['source_id'] not in source_ids:errors.append(f'{fid}: unknown source')
-        if asset.get('kind') in {'original_figure','source_table'} and not asset.get('source_id'):
-            errors.append(f'{fid}: original evidence asset lacks source ID')
+        source=asset.get('source_id')
+        if source and (not nonempty(source) or source not in source_ids):errors.append(f'{fid}: unknown source')
+        elif asset.get('kind') in {'original_figure','source_table'}:
+            if not source:errors.append(f'{fid}: original evidence asset lacks source ID')
+            elif source in style_ids:errors.append(f'{fid}: a style_reference cannot supply an original figure or table')
         if asset.get('review_status')!='verified':errors.append(f'{fid}: crop/asset review pending')
         for cid in asset.get('evidence_ids',[]):
             if cid not in claim_ids:errors.append(f'{fid}: unknown evidence {cid}')
