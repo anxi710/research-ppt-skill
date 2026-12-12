@@ -1,35 +1,22 @@
 """Exercise the real initialized design route with synthetic source and artifacts."""
-import contextlib
 import copy
-import io
 import json
 import re
 import shutil
-import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 from argparse import Namespace
-from pathlib import Path
 from unittest.mock import patch
 
-from helpers import w, d, workspace, mock_review_fixture
+from helpers import WorkspaceTest, w, d, mock_review_fixture, workspace
 
 
-class DefaultDesignTests(unittest.TestCase):
-    def setUp(self):
-        self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup)
-        sink=contextlib.redirect_stdout(io.StringIO())
-        sink.__enter__();self.addCleanup(sink.__exit__,None,None,None)
-        self.project=workspace(Path(self.tmp.name),current_design=True)
+class DefaultDesignTests(WorkspaceTest):
+    current_design = True
 
-    def style(self):return d.load(self.project/'design/style_profile.json')
+    def style(self):return d.load(self.profile)
 
-    def write_style(self,style):d.write(self.project/'design/style_profile.json',style)
-
-    def assert_preflight_fails(self,fragment):
-        report=w.preflight_report(self.project)
-        self.assertEqual(report['status'],'fail')
-        self.assertTrue(any(fragment in error for error in report['errors']),report['errors'])
+    def write_style(self,style):d.write(self.profile,style)
 
     def applied_fixture(self, *, provenance=True):
         """Fabricated installation and review for UNIT TESTS, never a real approval."""
@@ -74,14 +61,13 @@ class DefaultDesignTests(unittest.TestCase):
         badge.text='3'
         prs.save(args.pptx)
         # A fresh generic audit still passes, so the gate must enforce the contract.
-        audit=d.audit_pptx(args.pptx,self.project/'design/slide_plan.json')
+        audit=d.audit_pptx(args.pptx,self.plan)
         self.assertEqual(audit['machine_status'],'pass')
         d.write(args.audit,audit)
-        self.assertEqual(w.gate(args),1)
-        self.assertTrue(any('Slide 3: bottom-right badge' in e for e in d.load(args.out)['errors']))
+        self.assertTrue(any('Slide 3: bottom-right badge' in e for e in self.gate_errors(args)))
 
     def test_current_fixture_retains_initialized_defaults(self):
-        brief=d.load(self.project/'brief.json');style=self.style()
+        brief=d.load(self.brief);style=self.style()
         self.assertEqual(brief['design_contract_version'],1)
         self.assertEqual(brief['design_mode'],'academic_navigator')
         self.assertIn('Academic Navigator deck template',brief['style_intent'])
@@ -92,19 +78,17 @@ class DefaultDesignTests(unittest.TestCase):
         self.assertEqual(style['section_navigation']['scope'],'main_talk')
         self.assertEqual(style['section_navigation']['tab_gap_px'],16)
         self.assertEqual(style['section_navigation']['width_mode'],'content')
-        self.assertEqual(w.preflight_report(self.project)['status'],'pass')
+        self.assert_preflight_passes()
 
     def test_unplanned_navigation_blocks_handoff(self):
         style=self.style();style['section_navigation']['sections']=[];self.write_style(style)
         self.assert_preflight_fails('sections must be a nonempty ordered list')
         with self.assertRaisesRegex(ValueError,'Preparation not ready'):
-            w.handoff(Namespace(project=self.project,run_id='unplanned'))
+            self.handoff('unplanned')
         self.assertFalse((self.project/'handoff/unplanned').exists())
 
     def test_real_init_leaves_main_navigation_planning_pending(self):
-        project=Path(self.tmp.name)/'fresh'
-        w.init(Namespace(project=project,source=[Path(self.tmp.name)/'synthetic_source.md'],
-                         template=None,minutes=2,language='en',audience='researchers'))
+        project=self.init_project('fresh')
         style=d.load(project/'design/style_profile.json')
         self.assertEqual(style['section_navigation']['sections'],[])
         self.assertEqual(style['section_navigation']['scope'],'main_talk')
@@ -116,9 +100,7 @@ class DefaultDesignTests(unittest.TestCase):
         self.assertFalse((project/'handoff/unplanned').exists())
 
     def test_real_init_supplies_mixed_script_fonts_to_every_native_role(self):
-        project=Path(self.tmp.name)/'fresh-fonts'
-        w.init(Namespace(project=project,source=[Path(self.tmp.name)/'synthetic_source.md'],
-                         template=None,minutes=2,language='zh-CN',audience='researchers'))
+        project=self.init_project('fresh-fonts', language='zh-CN')
         typography=d.load(project/'design/style_profile.json')['typography']
         stack='Times New Roman, Microsoft YaHei'
         self.assertEqual(typography['font_family'],stack)
@@ -130,13 +112,13 @@ class DefaultDesignTests(unittest.TestCase):
                          {'cover':56,'title':40,'body':32,'annotation':24,'footer':16,'navigation':18})
 
     def test_main_navigation_rejects_backup_only_or_exempt_only_sections(self):
-        original=self.style();path=self.project/'design/slide_plan.json';plan=d.load(path)
+        original=self.style();plan=d.load(self.plan)
         for name,index in [('backup',2),('cover',0)]:
             with self.subTest(name=name):
                 style=copy.deepcopy(original);candidate=copy.deepcopy(plan)
                 style['section_navigation']['sections'].append({'id':name,'label':name})
                 candidate['slides'][index]['section_id']=name
-                self.write_style(style);d.write(path,candidate)
+                self.write_style(style);d.write(self.plan,candidate)
                 self.assert_preflight_fails(f"main_talk navigation section '{name}' has no visible non-exempt slide")
 
     def test_default_navigation_requires_explicit_main_scope_and_positive_gap(self):
@@ -151,25 +133,25 @@ class DefaultDesignTests(unittest.TestCase):
                 self.assert_preflight_fails('scope main_talk and positive tab_gap_px')
         style=copy.deepcopy(original);style['section_navigation']['tab_gap_px']=8
         self.write_style(style)
-        self.assertEqual(w.preflight_report(self.project)['status'],'pass')
+        self.assert_preflight_passes()
 
     def test_main_sections_allow_hidden_backups_without_a_navigation_label(self):
-        path=self.project/'design/slide_plan.json';plan=d.load(path)
-        plan['slides'][2].pop('section_id');d.write(path,plan)
-        self.assertEqual(w.preflight_report(self.project)['status'],'pass')
-        plan['slides'][2]['section_id']='example';d.write(path,plan)
-        self.assertEqual(w.preflight_report(self.project)['status'],'pass')
-        plan['slides'][2]['section_id']='backup-only';d.write(path,plan)
+        plan=d.load(self.plan)
+        plan['slides'][2].pop('section_id');d.write(self.plan,plan)
+        self.assert_preflight_passes()
+        plan['slides'][2]['section_id']='example';d.write(self.plan,plan)
+        self.assert_preflight_passes()
+        plan['slides'][2]['section_id']='backup-only';d.write(self.plan,plan)
         self.assert_preflight_fails('P03: section_id must reference section_navigation sections')
 
     def test_main_navigation_accepts_multiple_visible_sections(self):
         style=self.style();style['section_navigation']['sections'].append({'id':'analysis','label':'Analysis'})
         self.write_style(style)
-        path=self.project/'design/slide_plan.json';plan=d.load(path)
+        plan=d.load(self.plan)
         plan['slides'][1]['seconds']=90
         plan['slides'][2].update(hidden=False,section_id='analysis',seconds=15)
-        d.write(path,plan)
-        self.assertEqual(w.preflight_report(self.project)['status'],'pass')
+        d.write(self.plan,plan)
+        self.assert_preflight_passes()
 
     def test_content_navigation_left_aligns_two_compact_tabs(self):
         style=self.style()
@@ -225,11 +207,11 @@ class DefaultDesignTests(unittest.TestCase):
                 style=copy.deepcopy(original);style['section_navigation']['sections']=sections
                 self.write_style(style);self.assert_preflight_fails('content width exceeds 1184 px')
                 with self.assertRaisesRegex(ValueError,'Preparation not ready'):
-                    w.handoff(Namespace(project=self.project,run_id='overflow'))
+                    self.handoff('overflow')
                 self.assertFalse((self.project/'handoff/overflow').exists())
 
     def test_content_navigation_handoff_contains_concrete_geometry(self):
-        w.handoff(Namespace(project=self.project,run_id='content-navigation'))
+        self.handoff('content-navigation')
         text=(self.project/'handoff/content-navigation/handoff.md').read_text(encoding='utf-8')
         contracts=[json.loads(block) for block in re.findall(r'```json\n(.*?)\n```',text,re.DOTALL)]
         visual=next(contract for contract in contracts if 'navigation_layout' in contract)
@@ -239,11 +221,11 @@ class DefaultDesignTests(unittest.TestCase):
 
     def test_legacy_navigation_keeps_saved_geometry(self):
         style=self.style();style['section_navigation'].pop('width_mode');self.write_style(style)
-        path=self.project/'design/style_profile.json';before=path.read_bytes()
+        before=self.profile.read_bytes()
         self.assertIsNone(w.navigation_layout(style))
-        self.assertEqual(w.preflight_report(self.project)['status'],'pass')
-        w.handoff(Namespace(project=self.project,run_id='legacy-navigation'))
-        self.assertEqual(path.read_bytes(),before)
+        self.assert_preflight_passes()
+        self.handoff('legacy-navigation')
+        self.assertEqual(self.profile.read_bytes(),before)
         snapshot=self.project/'handoff/legacy-navigation/design/style_profile.json'
         self.assertEqual(snapshot.read_bytes(),before)
         text=(self.project/'handoff/legacy-navigation/handoff.md').read_text(encoding='utf-8')
@@ -257,39 +239,38 @@ class DefaultDesignTests(unittest.TestCase):
                 style=copy.deepcopy(original);style['template_reference'].update(patch_value);self.write_style(style)
                 self.assert_preflight_fails('Design contract:')
         self.write_style(original)
-        self.assertEqual(w.preflight_report(self.project)['status'],'pass')
+        self.assert_preflight_passes()
         self.assertIs(original['template_reference']['applied'],False)
 
     def test_new_brief_rejects_legacy_profile_and_removal_of_its_marker(self):
         self.write_style({'name':'legacy','basis':'Legacy synthetic fixture','review_status':'verified'})
         self.assert_preflight_fails('style requires version 1')
-        path=self.project/'brief.json';brief=d.load(path);brief.pop('design_contract_version');d.write(path,brief)
+        brief=d.load(self.brief);brief.pop('design_contract_version');d.write(self.brief,brief)
         self.assert_preflight_fails('requirements changed')
 
     def test_design_mode_change_or_removal_invalidates_intake(self):
-        path=self.project/'brief.json';original=d.load(path)
+        original=d.load(self.brief)
         for mode in ['user_override',None]:
             with self.subTest(mode=mode):
                 brief=copy.deepcopy(original)
                 if mode is None:brief.pop('design_mode')
                 else:brief['design_mode']=mode
-                d.write(path,brief)
+                d.write(self.brief,brief)
                 self.assert_preflight_fails('requirements changed')
 
     def test_design_mode_requires_version_before_confirmation(self):
-        brief=d.load(self.project/'brief.json');brief.pop('design_contract_version')
+        brief=d.load(self.brief);brief.pop('design_contract_version')
         brief['intake_confirmation']={'status':'pending','user_response':'','requirements':{}}
         errors=w.design_contract_errors(brief,self.style())
         self.assertTrue(any('design_contract_version' in error for error in errors),errors)
 
     def test_older_v1_brief_without_design_mode_remains_accepted(self):
-        path=self.project/'brief.json';brief=d.load(path);brief.pop('design_mode')
-        brief['intake_confirmation']['requirements']=w.intake_requirements(brief)
-        d.write(path,brief);before=path.read_bytes()
-        self.assertEqual(w.preflight_report(self.project)['status'],'pass')
+        brief=d.load(self.brief);brief.pop('design_mode')
+        self.save_confirmed_brief(brief);before=self.brief.read_bytes()
+        self.assert_preflight_passes()
         w.intake(Namespace(project=self.project))
-        w.handoff(Namespace(project=self.project,run_id='older-v1'))
-        self.assertEqual(path.read_bytes(),before)
+        self.handoff('older-v1')
+        self.assertEqual(self.brief.read_bytes(),before)
         self.assertNotIn('design_mode',d.load(self.project/'handoff/older-v1/brief.json'))
 
     def test_default_policies_cannot_be_deleted(self):
@@ -316,20 +297,20 @@ class DefaultDesignTests(unittest.TestCase):
 
     def test_source_only_can_explicitly_disable_external_images(self):
         style=self.style();style['external_visuals']={'enabled':False};self.write_style(style)
-        self.assertEqual(w.preflight_report(self.project)['status'],'pass')
+        self.assert_preflight_passes()
 
     def test_default_policies_allow_extra_nonconflicting_geometry_and_provenance(self):
         style=self.style()
         style['page_chrome']['page_number']['geometry']={'x':1164,'y':674,'width':68,'height':36}
         style['figure_policy']['basis']='Synthetic provenance annotation; body-only policy is unchanged.'
         self.write_style(style)
-        self.assertEqual(w.preflight_report(self.project)['status'],'pass')
+        self.assert_preflight_passes()
 
     def test_explicit_user_override_allows_different_style_and_no_template(self):
-        path=self.project/'brief.json';brief=d.load(path)
+        brief=d.load(self.brief)
         instruction='SYNTHETIC USER INSTRUCTION: use plain white slides without navigation or a template.'
         brief['style_intent']=instruction;brief['intake_confirmation']['user_response']=instruction
-        brief['intake_confirmation']['requirements']=w.intake_requirements(brief);d.write(path,brief)
+        self.save_confirmed_brief(brief)
         style={'name':'synthetic-user-override','basis':instruction,'review_status':'verified',
                'design_contract':{'version':1,'mode':'user_override',
                                   'override':{'reason':'Explicit synthetic request for a different style.',
@@ -337,8 +318,8 @@ class DefaultDesignTests(unittest.TestCase):
         self.write_style(style)
         self.assert_preflight_fails('design_mode')
         brief['design_mode']='user_override'
-        brief['intake_confirmation']['requirements']=w.intake_requirements(brief);d.write(path,brief)
-        self.assertEqual(w.preflight_report(self.project)['status'],'pass')
+        self.save_confirmed_brief(brief)
+        self.assert_preflight_passes()
         args=mock_review_fixture(self.project)
         self.assertEqual(w.gate(args),0)
         self.assertNotIn('template',d.load(args.handoff/'manifest.json'))
@@ -346,10 +327,9 @@ class DefaultDesignTests(unittest.TestCase):
         self.write_style(style);self.assert_preflight_fails('instruction must be quoted')
 
     def test_pending_supplied_template_override_does_not_infer_user_choice(self):
-        project=Path(self.tmp.name)/'supplied-template';reference=Path(self.tmp.name)/'reference.svg'
+        reference=self.root/'reference.svg'
         reference.write_text('<svg xmlns="http://www.w3.org/2000/svg"/>')
-        w.init(Namespace(project=project,source=[Path(self.tmp.name)/'synthetic_source.md'],
-                         template=reference,minutes=2,language='en',audience='researchers'))
+        project=self.init_project('supplied-template',template=reference)
         brief=d.load(project/'brief.json');style=d.load(project/'design/style_profile.json')
         self.assertEqual(brief['design_mode'],'user_override')
         self.assertEqual(brief['style_intent'],'')
@@ -360,8 +340,7 @@ class DefaultDesignTests(unittest.TestCase):
         self.assertTrue(any('actual user_instruction' in error for error in errors))
 
     def test_handoff_pins_actual_package_and_requires_backend_application(self):
-        w.handoff(Namespace(project=self.project,run_id='pinned'))
-        handoff=self.project/'handoff/pinned';manifest=d.load(handoff/'manifest.json')
+        handoff=self.handoff('pinned');manifest=d.load(handoff/'manifest.json')
         record,package,data=w.checked_template_snapshot(handoff,manifest)
         self.assertEqual(record['source_root'],str(w.BUILTIN_TEMPLATE_ROOT.resolve()))
         self.assertEqual(len(data['files']),5)
@@ -389,23 +368,20 @@ class DefaultDesignTests(unittest.TestCase):
 
     def test_handoff_preserves_accepted_font_override(self):
         instruction='SYNTHETIC USER INSTRUCTION: use Fixture Latin Serif and Fixture CJK Sans.'
-        brief=d.load(self.project/'brief.json');brief['style_intent']=instruction
+        brief=d.load(self.brief);brief['style_intent']=instruction
         brief['intake_confirmation']['user_response']=instruction
-        brief['intake_confirmation']['requirements']=w.intake_requirements(brief)
-        d.write(self.project/'brief.json',brief)
+        self.save_confirmed_brief(brief)
         style=self.style();typography=style['typography']
         typography.update(font_family='Fixture Latin Serif, Fixture CJK Sans',
                           latin_font_family='Fixture Latin Serif',cjk_font_family='Fixture CJK Sans')
         for role in typography['roles'].values():role['font_family']=typography['font_family']
         self.write_style(style)
-        w.handoff(Namespace(project=self.project,run_id='font-override'))
-        handoff=self.project/'handoff/font-override'
+        handoff=self.handoff('font-override')
         self.assertEqual(d.load(handoff/'design/style_profile.json')['typography'],typography)
         self.assertEqual(self.style()['typography'],typography)
 
     def test_snapshot_file_loss_or_tampering_invalidates_contract(self):
-        w.handoff(Namespace(project=self.project,run_id='snapshot'))
-        handoff=self.project/'handoff/snapshot';spec=handoff/'template'/w.BUILTIN_TEMPLATE_SPEC
+        handoff=self.handoff('snapshot');spec=handoff/'template'/w.BUILTIN_TEMPLATE_SPEC
         original=spec.read_bytes();spec.write_bytes(original+b'\nChanged synthetic specification.\n')
         self.assertTrue(any('changed template snapshot file' in error for error in w.contract_errors(self.project,handoff)))
         spec.write_bytes(original);(handoff/'template/templates/01_cover.svg').unlink()
@@ -418,18 +394,15 @@ class DefaultDesignTests(unittest.TestCase):
         self.assertTrue(all(row['projection_readability']=='pending' for row in review['slides']))
         for row in review['slides']:row.update({key:'pass' for key in w.review_checks(self.style())})
         d.write(args.review,review)
-        self.assertEqual(w.gate(args),1)
-        self.assertTrue(any('applied template_application' in error for error in d.load(args.out)['errors']))
+        self.assertTrue(any('applied template_application' in error for error in self.gate_errors(args)))
         receipt=d.load(args.receipt);receipt['template_application']={'status':'applied'};d.write(args.receipt,receipt)
-        self.assertEqual(w.gate(args),1)
-        self.assertTrue(any('this handoff template' in error for error in d.load(args.out)['errors']))
+        self.assertTrue(any('this handoff template' in error for error in self.gate_errors(args)))
 
     def test_valid_current_route_accepts_standard_backend_installation_provenance(self):
         args,path,installed=self.applied_fixture()
         self.assertEqual(w.gate(args),0)
         review=d.load(args.review);review['slides'][1]['template_application']='pending';d.write(args.review,review)
-        self.assertEqual(w.gate(args),1)
-        self.assertIn('Slide 2: template_application not passed',d.load(args.out)['errors'])
+        self.assertIn('Slide 2: template_application not passed',self.gate_errors(args))
 
     def test_projection_readability_requires_explicit_final_page_review(self):
         args,_,_=self.applied_fixture()
@@ -440,13 +413,12 @@ class DefaultDesignTests(unittest.TestCase):
                 if state is None:review['slides'][1].pop('projection_readability')
                 else:review['slides'][1]['projection_readability']=state
                 d.write(args.review,review)
-                self.assertEqual(w.gate(args),1)
-                self.assertIn('Slide 2: projection_readability not passed',d.load(args.out)['errors'])
+                self.assertIn('Slide 2: projection_readability not passed',self.gate_errors(args))
         d.write(args.review,approved)
         self.assertEqual(w.gate(args),0)
 
     def test_projection_readability_keeps_legacy_and_user_override_contracts(self):
-        legacy_root=Path(self.tmp.name)/'legacy';legacy_root.mkdir()
+        legacy_root=self.root/'legacy';legacy_root.mkdir()
         legacy=workspace(legacy_root)
         args=mock_review_fixture(legacy)
         self.assertNotIn('projection_readability',d.load(args.review)['slides'][0])
@@ -471,8 +443,7 @@ class DefaultDesignTests(unittest.TestCase):
         self.refresh_record(args,path,record);self.assertEqual(w.gate(args),0)
         renamed.write_text(renamed.read_text()+'\nUse an unrelated synthetic visual style.\n')
         spec['sha256']=d.sha256(renamed);self.refresh_record(args,path,record)
-        self.assertEqual(w.gate(args),1)
-        self.assertTrue(any('does not correspond' in error for error in d.load(args.out)['errors']))
+        self.assertTrue(any('does not correspond' in error for error in self.gate_errors(args)))
 
     def test_receipt_cannot_substitute_unrelated_files_or_skip_mapping(self):
         args,path,installed=self.applied_fixture();original=d.load(path)
@@ -495,8 +466,7 @@ class DefaultDesignTests(unittest.TestCase):
         for location in [str(args.handoff/'template'),str(w.BUILTIN_TEMPLATE_ROOT)]:
             with self.subTest(location=location):
                 receipt['template_application']['installed_template_root']=location;d.write(args.receipt,receipt)
-                self.assertEqual(w.gate(args),1)
-                self.assertTrue(any('real installation under' in error for error in d.load(args.out)['errors']))
+                self.assertTrue(any('real installation under' in error for error in self.gate_errors(args)))
 
 
 if __name__=='__main__':unittest.main()

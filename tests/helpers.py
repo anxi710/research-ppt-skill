@@ -1,11 +1,62 @@
 """Synthetic fixtures. No real paper, model result, institution or private slide."""
+import io
 import sys
+import tempfile
+import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'skills/research-ppt/scripts'))
 import workflow as w
 import decktools as d
 from argparse import Namespace
+
+
+class WorkspaceTest(unittest.TestCase):
+    current_design = False
+
+    def setUp(self):
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.enterContext(redirect_stdout(io.StringIO()))
+        self.project = workspace(self.root, current_design=self.current_design)
+        self.brief = self.project/'brief.json'
+        self.plan = self.project/'design/slide_plan.json'
+        self.profile = self.project/'design/style_profile.json'
+        self.figures = self.project/'analysis/figure_manifest.json'
+
+    def init_project(self, name, template=None, language='en'):
+        project = self.root/name
+        w.init(Namespace(project=project, source=[self.root/'synthetic_source.md'],
+                         template=template, minutes=2, language=language, audience='researchers'))
+        return project
+
+    def save_confirmed_brief(self, brief):
+        brief['intake_confirmation']['requirements'] = w.intake_requirements(brief)
+        d.write(self.brief, brief)
+
+    def fresh_review(self, args):
+        target = self.project/'qa/fresh-review.json'
+        w.review_init(Namespace(project=self.project, pptx=args.pptx, handoff=args.handoff,
+                                render_report=args.render_report, out=target))
+        return d.load(target)
+
+    def gate_errors(self, args):
+        self.assertEqual(w.gate(args), 1)
+        return d.load(args.out)['errors']
+
+    def handoff(self, run_id):
+        w.handoff(Namespace(project=self.project, run_id=run_id))
+        return self.project/'handoff'/run_id
+
+    def assert_preflight_passes(self):
+        report = w.preflight_report(self.project)
+        self.assertEqual(report['status'], 'pass', report['errors'])
+
+    def assert_preflight_fails(self, fragment=None):
+        report = w.preflight_report(self.project)
+        self.assertEqual(report['status'], 'fail')
+        if fragment is not None:
+            self.assertTrue(any(fragment in error for error in report['errors']), report['errors'])
 
 
 def workspace(root: Path, *, current_design: bool=False) -> Path:
