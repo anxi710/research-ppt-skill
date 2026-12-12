@@ -249,6 +249,7 @@ class VisualContractTests(WorkspaceTest):
                 d.write(self.profile,dict(original,content_grouping=grouping))
                 self.assert_preflight_fails('content_grouping')
         for grouping in [{'enabled':False},{'enabled':True,'treatments':['cards']},
+                         {'enabled':True,'treatments':['headings']},
                          {'enabled':True,'treatments':['cards'],'same_role_consistency':True,
                           'spacing':{'min_gap_px':24,'padding_px':20}}]:
             with self.subTest(grouping=grouping):
@@ -267,7 +268,7 @@ class VisualContractTests(WorkspaceTest):
             'page_number':{'format':'current','position':'bottom_right','background':True},
             'title_separator':{'enabled':True}})
         self.assertEqual(style['content_grouping'],{
-            'enabled':True,'treatments':['cards','numbered_blocks'],
+            'enabled':True,'treatments':['cards','numbered_blocks','headings'],
             'same_role_consistency':True,'spacing':{'min_gap_px':24,'padding_px':20}})
         self.assertEqual(style['figure_policy'],{'display_region':'body_only','caption_policy':'notes_only'})
         self.assertEqual(style['palette_policy']['max_accent_colors'],1)

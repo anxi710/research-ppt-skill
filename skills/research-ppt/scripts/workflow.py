@@ -325,21 +325,12 @@ def visual_style_errors(style: dict, slides: list[dict]) -> list[str]:
         grouping=object_field(style,'content_grouping')
         if type(grouping.get('enabled')) is not bool:
             errors.append('Style: content_grouping requires boolean enabled')
-        elif grouping['enabled']:
-            treatments=grouping.get('treatments')
-            if (not isinstance(treatments,list) or not treatments
-                    or any(not isinstance(item,str) or item not in {'cards','numbered_blocks'} for item in treatments)
-                    or len(set(treatments))!=len(treatments)):
-                errors.append('Style: content_grouping treatments must be a nonempty unique list of cards or numbered_blocks')
-        if isinstance(grouping,dict):
-            if 'same_role_consistency' in grouping and type(grouping['same_role_consistency']) is not bool:
-                errors.append('Style: content_grouping same_role_consistency must be boolean')
-            if 'spacing' in grouping:
-                spacing=grouping['spacing']
-                if (not isinstance(spacing,dict)
-                        or any(not positive(spacing.get(key)) for key in ['min_gap_px','padding_px'])):
-                    errors.append('Style: content_grouping spacing requires positive min_gap_px and padding_px')
-    external=style.get('external_visuals')
+        elif grouping['enabled'] and not unique_choices(grouping.get('treatments'),{'cards','numbered_blocks','headings'}):
+            errors.append('Style: content_grouping treatments must be a nonempty unique list of cards, numbered_blocks or headings')
+        if 'same_role_consistency' in grouping and type(grouping['same_role_consistency']) is not bool:
+            errors.append('Style: content_grouping same_role_consistency must be boolean')
+        if 'spacing' in grouping and not valid_spacing(grouping):
+            errors.append('Style: content_grouping spacing requires positive min_gap_px and padding_px')
     if 'external_visuals' in style:
         external=object_field(style,'external_visuals')
         if type(external.get('enabled')) is not bool:
@@ -841,8 +832,9 @@ def handoff(args: argparse.Namespace) -> int:
                'Apply the declared accent color limit. '
                'When page_chrome is supplied, keep the identified covers to title and accepted metadata, move background explanation to content pages, '
                'apply its current-page-only number, bottom-right placement, background box and title-separator instructions. '
-               'When content_grouping is enabled, organize multi-part prose with the accepted cards or numbered blocks instead of an undifferentiated text pile. '
-               'Keep peer boxes consistent in dimensions and padding; distinct content roles may use a recorded different layout. '
+               'Choose the composition and figure size for the comparison or explanation on each page. '
+               'When content_grouping is enabled, use the accepted treatments to group related passages. '
+               'A single figure or diagram can stand alone. Keep peer boxes consistent in dimensions and padding. '
                'Apply declared spacing at the canvas scale; retain clear gaps rather than stretching the last box to fill spare space. '
                'When external_visuals is enabled and the user has not limited sources, seek useful primary-source background or benchmark imagery. '
                'Register context_illustration assets with source_ids, exact source versions, source_locator and usage context_only. '
