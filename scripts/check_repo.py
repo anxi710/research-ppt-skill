@@ -66,7 +66,7 @@ def check_versions(root: Path) -> list[str]:
 
 def check(root: Path=ROOT) -> list[str]:
     result=subprocess.run(['git','ls-files','--stage','-z'],cwd=root,capture_output=True,text=True,check=True)
-    errors=[];paths=[];sub_found=False
+    errors=[];sub_found=False
     secret_patterns=[re.compile(r'gh[pousr]_[A-Za-z0-9]{30,}'),re.compile(r'github_pat_[A-Za-z0-9_]{30,}'),re.compile(r'-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----')]
     for entry in result.stdout.split('\0'):
         if not entry:continue
@@ -74,7 +74,7 @@ def check(root: Path=ROOT) -> list[str]:
         if mode=='160000':
             if name!='third_party/ppt-master':errors.append(f'Unexpected submodule {name}')
             sub_found=True;continue
-        path=root/name;paths.append(name)
+        path=root/name
         if path.is_symlink():errors.append(f'Public package must not include symlink: {name}');continue
         if path.suffix.lower() in DENIED or any(p in BANNED_DIRS for p in Path(name).parts):errors.append(f'Private/binary artifact: {name}')
         if path.name.startswith('.env') and path.name!='.env.example':errors.append(f'Environment file: {name}')

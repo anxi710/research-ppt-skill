@@ -22,9 +22,7 @@ DAY = date(2026, 10, 15)
 
 class BumpVersionTests(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(self.tmp.cleanup)
-        self.root = Path(self.tmp.name)
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         (self.root / 'skills/research-ppt').mkdir(parents=True)
         self.fixture()
 
@@ -50,14 +48,17 @@ class BumpVersionTests(unittest.TestCase):
         return {path.relative_to(self.root): path.read_bytes()
                 for path in self.root.rglob('*') if path.is_file()}
 
+    def bump(self, target):
+        plan = bump_version.prepare_bump(self.root, target, DAY)
+        bump_version.apply_bump(plan)
+        self.assertEqual(check_versions(self.root), [])
+        return plan.target
+
     def test_named_increments_sync_files_and_preserve_history(self):
         for increment, target in (('patch', '1.2.4'), ('minor', '1.3.0'), ('major', '2.0.0')):
             with self.subTest(increment=increment):
                 self.fixture()
-                plan = bump_version.prepare_bump(self.root, increment, DAY)
-                bump_version.apply_bump(plan)
-                self.assertEqual(plan.target, target)
-                self.assertEqual(check_versions(self.root), [])
+                self.assertEqual(self.bump(increment), target)
                 self.assertIn(f'## {target} - 2026-10-15' + self.payload + self.history,
                               self.changelog.read_text(encoding='utf-8'))
                 self.assertIn('## Unreleased\n\n## ', self.changelog.read_text(encoding='utf-8'))
@@ -69,8 +70,7 @@ class BumpVersionTests(unittest.TestCase):
             with self.subTest(html=html):
                 self.fixture(html=html, bracketed=True)
                 target = '1.3.0-rc.1+build.001'
-                bump_version.apply_bump(bump_version.prepare_bump(self.root, target, DAY))
-                self.assertEqual(check_versions(self.root), [])
+                self.bump(target)
                 self.assertIn('v1.3.0-rc.1%2Bbuild.001', self.readme.read_text())
                 if html:
                     self.assertIn('&amp;message=', self.readme.read_text())
@@ -83,15 +83,11 @@ class BumpVersionTests(unittest.TestCase):
                                 ('1.2.3-9', '1.2.3-alpha')):
             with self.subTest(current=current, target=target):
                 self.fixture(version=current)
-                bump_version.apply_bump(bump_version.prepare_bump(self.root, target, DAY))
-                self.assertEqual(check_versions(self.root), [])
+                self.bump(target)
 
     def test_named_increment_clears_suffixes(self):
         self.fixture(version='1.2.3-rc.1+build.5')
-        plan = bump_version.prepare_bump(self.root, 'patch', DAY)
-        bump_version.apply_bump(plan)
-        self.assertEqual(plan.target, '1.2.4')
-        self.assertEqual(check_versions(self.root), [])
+        self.assertEqual(self.bump('patch'), '1.2.4')
 
     def test_dry_run_prints_diff_without_creating_or_changing_files(self):
         before = self.snapshot()
@@ -140,26 +136,27 @@ class BumpVersionTests(unittest.TestCase):
         translated.write_text(self.readme.read_text(), encoding='utf-8')
         plain = self.root / 'README.other.md'
         plain.write_text('# Synthetic README without a badge\n', encoding='utf-8')
-        bump_version.apply_bump(bump_version.prepare_bump(self.root, 'minor', DAY))
+        self.bump('minor')
         self.assertIn('Skill v1.3.0', translated.read_text())
         self.assertEqual(plain.read_text(), '# Synthetic README without a badge\n')
 
+    def fail_replacements(self, failures, message):
+        plan = bump_version.prepare_bump(self.root, 'minor', DAY)
+        replace = os.replace
+
+        def simulate(src, dest):
+            if mocked.call_count in failures:
+                raise OSError('Synthetic replacement failure')
+            return replace(src, dest)
+
+        with patch.object(bump_version.os, 'replace', side_effect=simulate) as mocked:
+            with self.assertRaisesRegex(OSError, message):
+                bump_version.apply_bump(plan)
+        return mocked.call_count
+
     def test_failure_after_one_replace_rolls_back_all_files(self):
         before = self.snapshot()
-        plan = bump_version.prepare_bump(self.root, 'minor', DAY)
-        real_replace = os.replace
-        calls = 0
-
-        def fail_once(src, dest):
-            nonlocal calls
-            calls += 1
-            if calls == 2:
-                raise OSError('Synthetic replacement failure')
-            return real_replace(src, dest)
-
-        with patch.object(bump_version.os, 'replace', side_effect=fail_once):
-            with self.assertRaisesRegex(OSError, 'Synthetic replacement failure'):
-                bump_version.apply_bump(plan)
+        self.fail_replacements({2}, 'Synthetic replacement failure')
         self.assertEqual(self.snapshot(), before)
 
     def test_stale_plan_does_not_overwrite_a_later_edit(self):
@@ -172,20 +169,7 @@ class BumpVersionTests(unittest.TestCase):
 
     def test_failed_rollback_keeps_original_backup_and_restores_other_files(self):
         before = self.snapshot()
-        plan = bump_version.prepare_bump(self.root, 'minor', DAY)
-        real_replace = os.replace
-        calls = 0
-
-        def fail_twice(src, dest):
-            nonlocal calls
-            calls += 1
-            if calls in (3, 4):
-                raise OSError(f'Synthetic failure {calls}')
-            return real_replace(src, dest)
-
-        with patch.object(bump_version.os, 'replace', side_effect=fail_twice):
-            with self.assertRaisesRegex(OSError, 'Original backups have been kept'):
-                bump_version.apply_bump(plan)
+        calls = self.fail_replacements({3, 4}, 'Original backups have been kept')
         self.assertEqual(calls, 5)
         self.assertEqual(self.skill.read_bytes(), before[self.skill.relative_to(self.root)])
         self.assertEqual(self.changelog.read_bytes(), before[self.changelog.relative_to(self.root)])
@@ -197,8 +181,7 @@ class BumpVersionTests(unittest.TestCase):
         for path in (self.skill, self.readme, self.changelog):
             path.write_bytes(path.read_bytes().replace(b'\n', b'\r\n'))
         self.skill.chmod(0o640)
-        bump_version.apply_bump(bump_version.prepare_bump(self.root, 'minor', DAY))
-        self.assertEqual(check_versions(self.root), [])
+        self.bump('minor')
         self.assertEqual(self.skill.stat().st_mode & 0o777, 0o640)
         for path in (self.skill, self.readme, self.changelog):
             self.assertNotIn(b'\n', path.read_bytes().replace(b'\r\n', b''))
