@@ -129,13 +129,16 @@ def deck(project: Path) -> Path:
     from pptx.util import Inches
     prs=Presentation()
     plan=d.load(project/'design/slide_plan.json')['slides']
+    brief=d.load(project/'brief.json')
     for i,slide in enumerate(plan):
         sl=prs.slides.add_slide(prs.slide_layouts[6]);sl.shapes.add_textbox(Inches(1),Inches(1),Inches(7),Inches(1)).text=f'Synthetic fixture {i+1}: 2 + 3 = 5'
-        if d.load(project/'brief.json').get('design_mode')=='academic_navigator':
+        if brief.get('design_mode')=='academic_navigator':
             add_badge(sl.shapes,prs,i+1)
         sl.notes_slide.notes_text_frame.text='Synthetic only; notes used for structural tests.'
         if slide['hidden']:sl._element.set('show','0')
-    path=project/'exports/synthetic.pptx';prs.save(path);return path
+    path=project/brief.get('output_files',{}).get('pptx','exports/synthetic.pptx')
+    path.parent.mkdir(parents=True,exist_ok=True)
+    prs.save(path);return path
 
 
 def mock_review_fixture(project: Path) -> Namespace:
@@ -144,18 +147,37 @@ def mock_review_fixture(project: Path) -> Namespace:
     pptx=deck(project);w.handoff(Namespace(project=project,run_id='unit'))
     handoff=project/'handoff/unit';out=project/'qa/unit';(out/'pages').mkdir(parents=True)
     renders=[]
-    count=len(d.load(project/'design/slide_plan.json')['slides'])
+    slides=d.load(project/'design/slide_plan.json')['slides']
+    count=len(slides)
+    digest=d.sha256(pptx)
     for i in range(1,count+1):
         path=out/'pages'/f'page_{i:03d}.png';Image.new('RGB',(100,50),(255,255,255)).save(path)
         renders.append({'pdf_page':i,'file':path.name,'sha256':d.sha256(path)})
     render_report=out/'render_report.json'
-    d.write(render_report,{'source_pptx_sha256':d.sha256(pptx),'includes_hidden':True,'slide_mapping':list(range(1,count+1)),'renders':renders})
+    d.write(render_report,{'source_pptx_sha256':digest,'includes_hidden':True,'slide_mapping':list(range(1,count+1)),'renders':renders})
+    brief=d.load(project/'brief.json')
+    visible_report=None
+    if 'workflow_version' in brief:
+        if 'speaker_notes' in brief['deliverables']:
+            (project/brief['output_files']['speaker_notes']).write_text('Synthetic UNIT TEST notes.')
+        if 'pdf' in brief['deliverables']:
+            import pypdfium2 as pdfium
+            pdf=project/brief['output_files']['pdf']
+            visible=[i for i,slide in enumerate(slides,1) if not slide['hidden']]
+            with pdfium.PdfDocument.new() as doc:
+                for _ in visible:doc.new_page(320,180).close()
+                doc.save(str(pdf))
+            visible_report=out/'visible.json'
+            d.write(visible_report,{'source_pptx_sha256':digest,'includes_hidden':False,
+                                    'slide_mapping':visible,'pdf_pages':len(visible),'pdf_sha256':d.sha256(pdf)})
     review=out/'review.json';w.review_init(Namespace(project=project,pptx=pptx,handoff=handoff,render_report=render_report,out=review))
     r=d.load(review);r['reviewer']='UNIT TEST - not a real reviewer';r['review_mode']='human'
+    if 'workflow_version' in brief:r['audience_walkthrough']='Synthetic UNIT TEST walkthrough only.'
     for row in r['slides']:
         row.update({c:'pass' for c in w.CHECKS});row['comments']='Synthetic UNIT-TEST approval only.'
     d.write(review,r)
     audit=out/'audit.json';d.write(audit,d.audit_pptx(pptx,project/'design/slide_plan.json'))
     receipt=out/'receipt.json'
-    d.write(receipt,{'status':'completed','backend_name':'synthetic_test_backend','backend_path':'test fixture','backend_revision':'fixture-1','commands_executed':['Synthetic test construction only'],'documents_read':['tests/helpers.py'],'handoff_manifest_sha256':d.sha256(handoff/'manifest.json'),'pptx_sha256':d.sha256(pptx)})
-    return Namespace(project=project,pptx=pptx,handoff=handoff,render_report=render_report,review=review,audit=audit,receipt=receipt,out=out/'gate.json')
+    d.write(receipt,{'status':'completed','backend_name':'synthetic_test_backend','backend_path':'test fixture','backend_revision':'fixture-1','commands_executed':['Synthetic test construction only'],'documents_read':['tests/helpers.py'],'handoff_manifest_sha256':d.sha256(handoff/'manifest.json'),'pptx_sha256':digest})
+    return Namespace(project=project,pptx=pptx,handoff=handoff,render_report=render_report,
+                     visible_render_report=visible_report,review=review,audit=audit,receipt=receipt,out=out/'gate.json')

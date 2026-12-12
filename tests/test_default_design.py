@@ -119,6 +119,81 @@ class DefaultDesignTests(WorkspaceTest):
             with self.assertRaisesRegex(ValueError,'workflow_version'):
                 w.intake(Namespace(project=self.project))
 
+    def test_delivery_requires_review_of_the_exact_requested_files(self):
+        args,_,_=self.applied_fixture()
+        review=d.load(args.review)
+        self.assertEqual(w.gate(args),0)
+        files=d.load(args.out)['delivery_files']
+        self.assertEqual(set(files),{'pptx','pdf','speaker_notes'})
+        self.assertEqual(files,review['delivery_files'])
+        for kind in ['speaker_notes','pdf']:
+            path=self.project/files[kind]['path']
+            original=path.read_bytes()
+            self.assertEqual(files[kind]['sha256'],d.sha256(path))
+            path.unlink()
+            self.assertIn(kind,str(self.gate_errors(args)))
+            path.write_bytes(original+b'changed')
+            self.assertEqual(w.gate(args),1)
+            path.write_bytes(original)
+        review['audience_walkthrough']='  ';d.write(args.review,review)
+        self.assertIn('audience_walkthrough',str(self.gate_errors(args)))
+
+    def test_review_requires_complete_candidates_and_starts_without_a_walkthrough(self):
+        args,_,_=self.applied_fixture()
+        args.out=self.project/'qa/fresh.json'
+        notes=self.project/d.load(self.brief)['output_files']['speaker_notes']
+        notes.write_text('  \n')
+        with self.assertRaisesRegex(ValueError,'speaker_notes'):w.review_init(args)
+        self.assertFalse(args.out.exists())
+        notes.write_text('Synthetic only.')
+        w.review_init(args)
+        self.assertEqual(d.load(args.out)['audience_walkthrough'],'')
+
+    def test_preview_must_match_visible_render_from_reviewed_pptx(self):
+        args,_,_=self.applied_fixture()
+        path=args.visible_render_report;report=d.load(path)
+        for change in [{'includes_hidden':True},{'pdf_sha256':'stale'},{'source_pptx_sha256':'other'},
+                       {'slide_mapping':[1,3]},{'pdf_pages':3}]:
+            with self.subTest(change=change):
+                d.write(path,{**report,**change})
+                self.assertIn('pdf',str(self.gate_errors(args)))
+        args.visible_render_report=None
+        self.assertIn('--visible-render-report',str(self.gate_errors(args)))
+
+    def test_pdf_page_count_is_read_from_the_delivered_file(self):
+        import pypdfium2 as pdfium
+        args,_,_=self.applied_fixture()
+        preview=self.project/d.load(self.brief)['output_files']['pdf']
+        with pdfium.PdfDocument.new() as doc:
+            for _ in range(3):doc.new_page(320,180).close()
+            doc.save(str(preview))
+        report=d.load(args.visible_render_report)
+        report['pdf_sha256']=d.sha256(preview)
+        d.write(args.visible_render_report,report)
+        with self.assertRaisesRegex(ValueError,'page count'):
+            w.verify_preview(self.project,{'path':str(preview.relative_to(self.project)),'sha256':d.sha256(preview)},
+                             args.visible_render_report,d.load(args.audit))
+
+    def test_gate_report_cannot_overwrite_delivery_files(self):
+        args,_,_=self.applied_fixture()
+        notes=self.project/d.load(self.brief)['output_files']['speaker_notes']
+        before=notes.read_bytes()
+        args.out=self.project/'qa/linked-notes'
+        args.out.symlink_to(notes)
+        with self.assertRaisesRegex(ValueError,'overwrite'):w.gate(args)
+        self.assertEqual(notes.read_bytes(),before)
+
+    def test_custom_pptx_only_needs_no_preview_or_external_notes(self):
+        brief=d.load(self.brief)
+        brief['deliverables']=['pptx'];brief['output_files']['pptx']='exports/合成.pptx'
+        self.save_confirmed_brief(brief)
+        args,_,_=self.applied_fixture()
+        self.assertEqual(w.gate(args),0)
+        self.assertEqual(set(d.load(args.out)['delivery_files']),{'pptx'})
+        other=self.project/'exports/other.pptx';shutil.copy2(args.pptx,other)
+        args.pptx=other
+        self.assertIn('pptx',str(self.gate_errors(args)))
+
     def test_unplanned_navigation_blocks_handoff(self):
         style=self.style();style['section_navigation']['sections']=[];self.write_style(style)
         self.assert_preflight_fails('sections must be a nonempty ordered list')

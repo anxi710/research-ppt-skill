@@ -172,7 +172,14 @@ class RenderTests(unittest.TestCase):
                               'CJK text missing: check font availability (Linux: fonts-noto-cjk) before diagnosing a renderer regression')
                 if n in [2,4]:
                     for section in style['section_navigation']['sections']:self.assertIn(section['label'],text)
-            if not include_hidden:self.assertNotIn('BackupToken','\n'.join(texts))
+            if not include_hidden:
+                self.assertNotIn('BackupToken','\n'.join(texts))
+                relative=d.load(p/'brief.json')['output_files']['pdf']
+                shutil.copy2(out/'main_slides.pdf',p/relative)
+                pdf={'path':relative,'sha256':d.sha256(p/relative)}
+                w.verify_preview(p,pdf,out/'render_report.json',audit)
+                with self.assertRaisesRegex(ValueError,'visible slides'):
+                    w.verify_preview(p,pdf,p/'qa/all/render_report.json',audit)
         self.assertEqual(d.sha256(path),before)
 
 if __name__=='__main__':unittest.main()

@@ -870,11 +870,10 @@ def handoff(args: argparse.Namespace) -> int:
     outputs={key:path for key,path in brief.get('output_files',{}).items()
              if key in brief.get('deliverables',[])}
     if outputs:
-        text+='\n## Delivery paths\n\nRequested paths relative to the private workspace:\n\n'
-        text+='```json\n'+json.dumps(outputs,ensure_ascii=False,indent=2)+'\n```\n\n'
-        text+=('Keep backend build files under production/. Place delivery candidates at these paths '
-               'before final hashing, rendering and review. Preserve existing versions; use a new '
-               'version filename for revisions and record the actual paths in the build receipt.\n')
+        text+='\n## Delivery paths\n\nRequested paths relative to the private workspace:\n\n'+json_block(outputs)
+        text+=('Keep backend build files under production/. Place the requested PPTX at its declared path before rendering. '
+               'Prepare the other requested files before review-init. Preserve existing versions. '
+               'Record the actual paths in the build receipt.\n')
     (dest/'handoff.md').write_text(text,encoding='utf-8')
     receipt=load(TEMPLATES/'build_receipt.example.json')
     receipt['handoff_manifest_sha256']=sha256(dest/'manifest.json')
@@ -984,6 +983,37 @@ def template_application_errors(project: Path, handoff_dir: Path, receipt: dict)
     return []
 
 
+def delivery_files(root: Path, brief: dict, pptx: Path) -> dict:
+    """Bind review to the requested files, including separate notes and preview."""
+    files={}
+    for kind in brief['deliverables']:
+        relative=brief['output_files'][kind]
+        path=under(root,relative)
+        if kind=='pptx' and path!=pptx.resolve():
+            raise ValueError('Use the declared output_files.pptx for review')
+        if not path.is_file() or path.stat().st_size==0:
+            raise ValueError(f'Missing or empty {kind} file: {relative}')
+        if kind=='speaker_notes' and not path.read_text(encoding='utf-8-sig').strip():
+            raise ValueError('The speaker_notes file contains no text')
+        files[kind]={'path':relative,'sha256':sha256(path)}
+    return files
+
+
+def verify_preview(root: Path, pdf: dict, report_path: Path | None, audit: dict) -> None:
+    import pypdfium2 as pdfium
+    if report_path is None:
+        raise ValueError('A requested pdf requires --visible-render-report')
+    report=load(report_path)
+    visible=[row['slide'] for row in audit['records'] if not row['hidden']]
+    if (not isinstance(report,dict) or report.get('includes_hidden') is not False
+            or report.get('source_pptx_sha256')!=audit['pptx_sha256']
+            or report.get('slide_mapping')!=visible or report.get('pdf_pages')!=len(visible)
+            or report.get('pdf_sha256')!=pdf['sha256']):
+        raise ValueError('The pdf must match the visible slides and render of the reviewed PPTX')
+    with pdfium.PdfDocument(str(under(root,pdf['path']))) as doc:
+        if len(doc)!=len(visible):raise ValueError('The pdf page count differs from the visible slide count')
+
+
 def workspace_checks(root: Path) -> list[str]:
     return review_checks(load(root/'design/style_profile.json'),load(root/'analysis/figure_manifest.json')['figures'])
 
@@ -1001,16 +1031,29 @@ def review_init(args: argparse.Namespace) -> int:
         image=(args.render_report.parent/'pages'/render['file']).resolve()
         rows.append({'slide':n,'slide_id':slide['id'],'render_path':os.path.relpath(image,args.out.parent.resolve()),
                      'render_sha256':render['sha256'],**{key:'pending' for key in checks},'comments':''})
-    write(args.out,{'pptx_sha256':sha256(args.pptx),
-                    'handoff_manifest_sha256':sha256(handoff_dir/'manifest.json'),
-                    'render_report_sha256':sha256(args.render_report),
-                    'reviewer':'','review_mode':'pending','slides':rows,'unresolved_blockers':[]})
+    review={'pptx_sha256':sha256(args.pptx),
+            'handoff_manifest_sha256':sha256(handoff_dir/'manifest.json'),
+            'render_report_sha256':sha256(args.render_report),
+            'reviewer':'','review_mode':'pending','slides':rows,'unresolved_blockers':[]}
+    brief=load(root/'brief.json')
+    if 'workflow_version' in brief:
+        review['delivery_files']=delivery_files(root,brief,args.pptx)
+        review['audience_walkthrough']=''
+    write(args.out,review)
     print(f'{args.out}: every check is pending; open and inspect actual pages before approval.')
     return 0
 
 
 def gate(args: argparse.Namespace) -> int:
     root=args.project.resolve();errors=contract_errors(root,args.handoff.resolve())
+    brief=load(root/'brief.json')
+    visible_report=getattr(args,'visible_render_report',None)
+    protected=[args.pptx,args.audit,args.review,args.receipt,args.render_report,visible_report]
+    protected.extend(root/path for path in object_field(brief,'output_files').values() if nonempty(path))
+    report_path=args.out.resolve()
+    for path in protected:
+        if path and (report_path==path.resolve() or (args.out.exists() and path.exists() and args.out.samefile(path))):
+            raise ValueError('Refuse to overwrite a delivery file or gate input with the gate report')
     template_snapshot=None
     try:
         manifest=load(args.handoff/'manifest.json')
@@ -1058,9 +1101,23 @@ def gate(args: argparse.Namespace) -> int:
         errors.append('Backend execution/document provenance missing')
     if receipt.get('pptx_sha256')!=digest:errors.append('Backend receipt PPTX hash stale/missing')
     errors.extend(template_application_errors(root,args.handoff,receipt))
+    files={}
+    if 'workflow_version' in brief:
+        if not nonempty(review.get('audience_walkthrough')):
+            errors.append('Record the audience_walkthrough for the main talk')
+        if not prep['errors']:
+            try:
+                files=delivery_files(root,brief,args.pptx)
+                if review.get('delivery_files')!=files:
+                    errors.append('Delivery files changed or missing from review')
+                if 'pdf' in files:
+                    verify_preview(root,files['pdf'],visible_report,actual)
+            except (OSError,ValueError,RuntimeError) as exc:
+                errors.append(f'Delivery: {exc}')
     report={'status':'fail' if errors else 'pass','pptx_sha256':digest,
             'handoff_manifest_sha256':mh,'errors':errors,'warnings':actual['warnings'],
             'meaning':'Record/provenance consistency gate, not a proof of reviewer judgment.'}
+    if files:report['delivery_files']=files
     write(args.out,report);print(json.dumps(report,ensure_ascii=False,indent=2));return int(bool(errors))
 
 
@@ -1084,6 +1141,7 @@ def parser() -> argparse.ArgumentParser:
                 help='Start review after preparing all requested delivery files')
     final=add_command(subs,'gate',gate,*inputs,'audit','review','receipt','out',
                       help='Test the final deck, review and requested files before delivery')
+    final.add_argument('--visible-render-report',type=Path,help='Visible-only render report for a requested preview PDF in new workspaces')
     return p
 
 if __name__=='__main__':
