@@ -7,7 +7,7 @@ description: >
   Delegate slide production and export to the current ppt-master backend.
 license: MIT
 metadata:
-  version: "0.4.2"
+  version: "0.5.0"
 ---
 
 # Research PPT

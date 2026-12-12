@@ -3,6 +3,28 @@
 The generic helper layer is tested locally with synthetic inputs. These checks are
 separate from backend production, hosted CI and a real presentation's acceptance.
 
+## Local v0.5.0 results
+
+On 2026-12-12, 152 regular tests and two separate LibreOffice render tests passed with Python 3.11.
+Repository and skill metadata validation also passed.
+The preview test matched visible slides 1, 2 and 4 and rejected the report that included hidden slide 3.
+The final gate rejected pending review and receipt records even with all requested files present.
+The local system selected Liberation Serif for Times New Roman. These tests do not establish exact font fidelity.
+
+A separate preparation trial combined a synthetic paper, a pilot CSV and a reading note.
+The plan distinguished different retrieval metrics and kept the effect of each untested component open.
+It covered five minutes of speaking and reserved one minute for questions.
+The trial ended at handoff without starting ppt-master.
+
+### Full production trial
+
+On 2026-12-12, ppt-master `f266a3291755` used the Academic Navigator handoff to produce a two-minute English talk about fictional queues.
+The export contained 44 editable text objects, native slide numbers and notes on all four slides.
+The delivery copy changed only the backup visibility flag and the existing hidden-slide count.
+LibreOffice rendered all four slides for review. The three visible pages matched the separate preview pixel for pixel at 150 dpi.
+The reviewer inspected all four pages, the grouped shapes, the arithmetic and the notes. The final gate passed.
+The PowerPoint theme maps Liberation Serif to Times New Roman. The local PDF used Liberation Serif.
+
 ## Previously recorded helper checks
 
 Using the selected conda `docs` environment,
@@ -102,15 +124,11 @@ revision's logs to establish whether its real-render tests actually ran.
 
 ## Outside these checks
 
-- End-to-end slide production with the current ppt-master implementation.
+- Playback in Microsoft PowerPoint and production with other backend revisions.
 - Upstream Git clone/update over the network.
 - Hosted workflow paths and Dependabot operations beyond the run recorded above.
 - A real-paper end-to-end presentation using this skill.
 
-The configured upstream branch, recorded gitlink and license observations document
-backend provenance. They do not certify current production compatibility; a new job still
-reads the actual checkout's instructions and validates representative pages.
-
-Run the local tests again in the target environment. If a real renderer is unavailable,
-the renderer test is skipped unless explicitly enabled; do not describe a skipped test as
-passed. A real deck still requires source reading and visual/semantic review.
+For each job, read the local backend instructions and inspect representative pages.
+Run the tests in the target environment. Report any skipped renderer tests.
+Review each deck against its sources and inspect every rendered slide.

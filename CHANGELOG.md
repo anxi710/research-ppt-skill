@@ -6,6 +6,35 @@ The current version is recorded in [SKILL.md](skills/research-ppt/SKILL.md)'s
 
 ## Unreleased
 
+### Changed
+
+- 2026-12-12. Consolidated repeated setup, preparation and review examples.
+  The runbook now separates the default template from a supplied reference deck.
+
+## 0.5.0 - 2026-12-12
+
+### Added
+
+- Before planning slides, compare the main claims with the evidence, method assumptions and experimental conditions.
+  Keep competing explanations and study limits in the existing evidence ledger.
+- New projects support headings and whitespace alongside numbered blocks and cards.
+  Choose the composition and figure size for each page within the approved template.
+- Review now covers the science, the main talk from a listener perspective and every rendered slide.
+  Record the main talk walkthrough once in `audience_walkthrough`.
+- Academic Navigator requires a native PowerPoint slide number in every badge, including on hidden slides.
+
+### Workflow changes
+
+- New briefs use `workflow_version: 1`. Keep it in the intake snapshot.
+  For detailed or multi-source research reports, provide nonempty `coverage` in the slide plan.
+  Style references do not count as content sources.
+- Set an `output_files` path for each requested file. Prepare all delivery copies before `review-init`.
+  The form records their paths and hashes. The final gate rejects missing or changed files.
+  For a requested PDF, pass the visible render report to `gate` with `--visible-render-report`.
+  Keep the separate all-slide report for review.
+- Earlier briefs without `workflow_version` keep their original review format and gate.
+  Continue to inspect all requested files. Do not rewrite accepted briefs when resuming work.
+
 ### Simplified
 
 - The skill entry now lists stages and required gates in plain English.
@@ -15,6 +44,8 @@ The current version is recorded in [SKILL.md](skills/research-ppt/SKILL.md)'s
 
 ### Fixed
 
+- Preflight rejects style references in the evidence ledger and as sources for original figures or tables.
+- The final gate protects delivery files and its input reports from accidental overwrite.
 - New default navigation sizes equal tabs for their labels and aligns the group with the title's left edge.
   Handoff records the computed geometry, and preflight rejects groups that exceed the available width.
 - Initialize new briefs with an explicit Academic Navigator design mode and template-use
