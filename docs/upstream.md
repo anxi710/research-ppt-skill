@@ -2,47 +2,43 @@
 
 ## Actual submodule
 
-`.gitmodules` associates `third_party/ppt-master` with the upstream public Git repository
-and tracking branch `main`. The parent tree contains a mode-160000 gitlink, not a directory
-of copied source or only a text URL. Git's model records a commit for every parent snapshot.
-See [git-submodule](https://git-scm.com/docs/git-submodule).
+The [submodule](https://git-scm.com/docs/git-submodule) at `third_party/ppt-master` tracks upstream `main`.
+`.gitmodules` records the URL and branch. The parent gitlink (mode 160000) pins a specific commit.
+A detached HEAD is normal.
 
-A normal `git submodule update --init` restores the recorded snapshot; `--remote` fetches
-and uses the configured branch. New jobs use `python scripts/upstream.py update`, which
-updates from the branch and refuses dirty/local unrecorded work rather than discarding it.
-The helper does not commit or push. Maintainers commit an accepted updated gitlink.
+Between jobs, run `git status --short` at the repository root.
+Save local changes and resolve any unrecorded backend revision before updating a clean checkout.
+
+```bash
+git pull --ff-only
+git submodule update --init --recursive
+```
+
+This restores the commit recorded by the parent. For a new production job with network access,
+follow the configured branch and save the observation at a fresh private path.
+
+```bash
+python scripts/upstream.py update --out outputs/backend-observation.local.json
+```
+
+The helper refuses dirty or unrecorded backend work. It never commits or pushes.
+Maintainers review and commit the accepted submodule revision.
 
 ## Current does not mean uncontrolled
 
-- Before a new job: fetch the current branch, inspect current entry instructions and license,
-  check representative slides, and record the actual revision.
-- During a job: do not mutate the backend under an ongoing generation/review.
-- Reproduction: use the recorded backend revision from that job.
-- Upgrade: create a new run and review, rather than modifying the past record.
-
-The submodule tracks upstream `main`, while every job records the actual commit it uses.
-A detached HEAD in a submodule is normal: Git records a commit even when updates follow a
-branch. A network failure means the latest revision is unknown, not verified.
+Record the actual revision for each job. A network failure leaves remote freshness unknown.
+Keep the revision fixed through review. Reproduce with that commit or start a new build and review after upgrading.
 
 ## License and capabilities
 
-The helper checks that the current root LICENSE resembles MIT and discovers existing
-entry files. That is a conservative change signal, not a legal audit or execution test.
-If upstream reorganizes its directories, consult its current README/AGENTS rather than
-inventing commands. If the license changes, stop and review compatibility. Upstream's
-own integrity, attribution, confirmation and technical gates remain intact.
-
-The prep/review interface is provider-independent. Another backend can be supported by
-adapting the handoff and receipt, but do not silently switch when the user asked for ppt-master.
+The helper looks for MIT license text and entry files. It runs no backend code.
+Stop for compatibility review if the license changes. Read the current README and entry instructions before production.
+Follow the [production contract](../skills/research-ppt/references/production-handoff.md) and test representative pages.
+Other backends need an adapted handoff and receipt. Never silently replace the requested backend.
 
 ## Dependency PRs
 
-`.github/dependabot.yml` configures Git-submodule update PRs on workdays and Actions updates
-weekly. Repository settings, permissions and GitHub service behavior still apply. The
-configuration alone is not proof that PRs were created. No automatic merge is enabled.
-See [Dependabot options](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference).
-
-CI does not execute upstream code on untrusted PRs; its default checks are our own synthetic
-tests and static repository checks. Test an updated backend in an appropriate sandbox before
-accepting a real production job. Document compatibility observations without claiming a
-complete test of the entire upstream project.
+[Dependabot](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference) is configured for submodule PRs on workdays and Actions updates weekly.
+Actual PRs depend on repository permissions and service availability. Automatic merge is disabled.
+CI uses synthetic and static tests on untrusted PRs. Test backend changes in a sandbox before accepting real work.
+Document what ran and what remains untested.
