@@ -1,42 +1,25 @@
 # Learn from a user's edited final deck
 
-Use when the user supplies a generated deck and its edited final version, or asks to
-follow a previously used deck. This is analysis and style preparation, not a new talk
-intake or permission to change the originals. Keep comparisons in the private workspace.
+Use a reference deck or a generated deck and its user-edited version.
+Preserve the originals. Keep comparisons private. This analysis starts no new talk.
 
 ## Compare what actually changed
 
-For a generated/final pair, render both PPTXs and align pages by content, not just slide
-number. For a single reference, inspect its pages without requiring a second deck. Inventory native
-text, formulas, image hashes, bounding boxes, hidden flags and speaker notes. Inspect
-the rendered pairs. Record added/deleted/reordered pages separately from local edits;
-exclude deleted backups and rewritten covers from body-density comparisons.
+Render the available decks. Align pairs by content. A single reference needs no comparison deck.
+Inventory native text, formulas, image hashes, bounding boxes, hidden flags and notes.
+Record added, deleted and reordered pages separately. Exclude deleted backups and rewritten covers from body-density comparisons.
 
-Use a short change table: page pair, observed edit, likely intent, reusable rule, and
-confidence. Distinguish repeated preferences from one-off fixes, new source material,
-personal metadata, editor side effects and changes to research claims. Do not infer a
-new evidence rule from a stylistic edit or strengthen a finding to match casual wording.
+For each pair, record the edit, likely intent, reusable rule and confidence.
+Separate repeated preferences from one-off fixes, personal metadata, new materials, editor artifacts and claim changes.
 
-Common useful distinctions:
-
-- A paper-focused title page versus a results teaser: follow the chosen talk format;
-  copy neither old presenter identities nor a possibly inaccurate translated title.
-- A concrete task illustration versus a text-only example: label an illustration as
-  illustrative, register its source and avoid implying it is this paper's experiment.
-  New material in the edited deck was not necessarily available during the first build.
-- Bibliographic footers versus experimental conditions: a clean reference may move
-  bibliography to notes; axes, metrics and consequential qualifiers stay on the page.
-- Paper captions versus data legends: remove surrounding prose when adapting an original
-  figure/table, but retain the decoding legend and consequential conditions. Keep the full
-  caption and source-page context in local evidence and notes.
-- Natural terminology versus rhetorical padding: keep audience-recognized terms,
-  affirmative definitions and concise findings. Do not require every page to disclaim
-  all possible misreadings after the distinction has already been taught.
-- Formula typesetting versus new mathematics: use supported equation objects or
-  editable mathematical typography, then inspect rendered subscripts, superscripts,
-  symbols and indices. A transcription/index error is a content defect, not style.
-- Fewer total pages versus less technical depth: removing hidden backups does not
-  imply the user wants shorter explanations in main slides. Record backup/closing policy.
+| Observed change | What to carry forward |
+|---|---|
+| Rewritten cover | Opening format only. Keep identities private and compare any translated title with the original. |
+| Added illustration | Source, purpose and availability at the original build. Keep illustrations distinct from experiment evidence. |
+| Removed caption or footer | Citation placement. Preserve [decoding information](story-and-style.md#figure-handling), visible conditions and full provenance. |
+| Shorter wording | Familiar terms and direct definitions. Preserve meaning and uncertainty. |
+| Changed formula | Distinguish equivalent typesetting from a change in symbols or indices. Flag mathematical errors as content defects. |
+| Deleted backups | Backup and closing preferences. Keep the requested depth of the main explanation. |
 
 ## Measure fairly
 
@@ -53,31 +36,16 @@ a preference. Recheck title fit and formulas after font changes or manual saves.
 
 ## Convert the observations into production constraints
 
-Keep a project-local style profile with reference page numbers and observed measurements.
-Translate repeated edits into a small `communication_contract.rules` list and set
-`citation_placement` to `compact_footer`, `notes`, or `per_slide`. In the last case,
-record each page's placement in its plan. Record terminology and opening/closing/backup
-choices alongside it. Mark inference as inference; preserve explicit user requirements.
-If the reference uses top section tabs, record their order, geometry, active treatment
-and applicable page types, then map the new talk's own sections to them. Extract font
-roles and a limited emphasis palette across representative pages; do not copy individual
-page font changes or method-role colors without a reason. Use one active navigation
-fill without a redundant underline unless a user selects that treatment.
-Inspect the opening separately: a title-only cover is a page-role choice, not evidence
-that background should disappear. Record navigation, title rules and page-number badges
-together as page chrome, including the current-page convention and cover/backup exceptions.
-Distinguish meaningful numbered/grouped passages from decorative boxes; transfer the
-reading hierarchy rather than mechanically putting every paragraph in a card. Compare
-peer box dimensions, padding and gutters across pages; isolate legitimate image-frame
-variants from accidental oversized commentary cards.
+Record reference page numbers and measure typography, figure footprint, whitespace and alignment in the private style profile.
+Give explicit requirements priority. Mark inferences as such.
+Translate repeated edits into `communication_contract.rules`. Record terminology, citation placement and opening, closing and backup choices.
 
-Use final `display_title` and `on_slide_text` in the page plan. Prototype representative
-opening, explanation and dense-results pages through the current backend before expanding.
-Review both audience copy and reference match on real PPTX renders. Keep detailed notes
-and source locators even if the edited reference lost its notes during a manual save.
+Follow the [design rules](story-and-style.md#style-decisions) for the new talk.
+Map observed tab geometry, order and active treatment to its own sections.
+Record header and page number exceptions. Preserve hierarchy and peer spacing without copying incidental font or color changes.
+Keep necessary background on its own page when the cover contains only title information.
 
-Publish only generalized workflow changes and synthetic regression tests. Do not put
-the private reference, screenshots, paper content, names or institutional assets into
-the distributable skill. Promote a preference into skill defaults only when the user
-explicitly asks to do so, as with the built-in academic-navigator research style;
-retain clear user overrides and generalize its assets with synthetic content.
+Prototype representative slides before expanding the deck. Review audience copy and reference match on actual PPTX renders.
+Retain notes and source locators even if a manual save lost them.
+Promote preferences to defaults only at the user’s explicit request. Keep overrides available.
+Publish only general rules and synthetic tests. Never include private decks, images, paper content or identities.

@@ -2,194 +2,120 @@
 
 ## Intake
 
-Complete this entry flow for a new research presentation. For a revision or resumed
-job, restore its accepted brief first; ask only about material changes to that brief.
-Repository maintenance and questions about the skill itself do not run this flow.
+Use this flow for a new talk. For revisions, restore the accepted brief and reopen only affected decisions.
+Skip intake for repository maintenance and questions about the skill.
 
 ### Establish what is already known
 
-Read the request, relevant prior instructions and existing workspace records. Resolve
-relative entry and material paths against the request's working directory before any
-`cd`; absolute paths remain valid. In a repository-root session, the entry is
-`./skills/research-ppt/SKILL.md` and `<path-to-material>` denotes the supplied material
-path. Check which papers, supplements, project reports, user-owned results/data/figures, reading
-notes and template files are available. For a supplied folder, inventory relevant files,
-identify their purpose and select explicit files; `init --source` accepts files, not
-directories. Record selected source versions and fingerprints; each supplied original
-is authoritative for its own recorded claims. A newer public revision does not silently
-replace an uploaded version. Report unavailable/unreadable required material before
-promising a workflow.
+Read the request, prior instructions and workspace records.
+Resolve all relative paths from the request directory before changing directories.
+Inventory the supplied files, including supplements. Report missing or unreadable inputs.
+Use each supplied version for its own claims. Never silently substitute a newer public version.
 
-Before confirmation, file-presence checks, source identification and a small template
-preview are allowed to formulate useful options. Defer substantive evidence reading,
-claim selection, story design and slide production until the intake gate is satisfied.
+Before acceptance, limit inspection to file availability, source identification and small template previews.
+Wait for acceptance before substantive reading, claim selection, story design or production.
 
 ### Resolve essential decisions interactively
 
-Choose a short project name from the topic or source title.
-Use the talk's language without claiming a research result in the filename.
-For every new job, run `scripts/workflow.py init --name <project-name> ...` from the request's working directory.
-If you change directories first, pass an absolute `--project` based on the original directory.
-The default workspace is `./outputs/<project-name>/`.
-Init preserves Chinese, cleans unsafe characters and adds `-02`, `-03` and later suffixes for duplicate names.
-Without a supplied name, it uses the first source filename stem.
-Explicit user names and paths override these defaults.
-When resuming, reuse the original workspace.
+Reuse existing answers. Ask one to three short questions at a time about missing or contradictory essentials.
+Offer concrete choices and delegation where appropriate. Propose minor defaults in the summary.
 
-Init creates `<private-workspace>/brief.json` and prints the actual workspace path.
-Record that path.
-Fill requirements from the conversation, using the [brief example](../templates/brief.example.json) for the format.
-Preserve real source paths, hashes and generated design contracts.
-Do not replace them with reduced, hand-authored JSON.
-
-Without `--template`, init records `design_mode: academic_navigator` and proposes that template in `style_intent`.
-It selects the actual template root in the style profile.
-This proposal does not establish user approval, backend approval or completed application.
-Omitting `--template` does not mean free design.
-With a supplied template, init records `design_mode: user_override`.
-Record the real instruction and matching style contract.
-
-`project_name` and workspace-relative `output_files` describe the delivery defaults:
-`exports/<project-name>.pptx`, `exports/<project-name>-preview.pdf` and
-`exports/<project-name>-notes.md`. Use requested formats only.
-Preserve explicit user filenames and old revisions.
-Include the selected project path in the readable brief.
-Naming defaults do not establish consent for research work.
-The PDF is a preview of the final PPTX's visible slides.
-When resuming, preserve saved filenames.
-Preflight tests whether output paths name distinct files inside the workspace.
-Custom relative filenames are allowed.
-Use `--project` to set the workspace location.
-
-Collect these decisions in `brief.json`, reusing every answer already supplied:
-
-| Decision | What to establish |
+| Decision | Record in `brief.json` |
 |---|---|
-| Presentation type and depth | An integrated `research_report`, a `paper_talk`, `literature_review`, `progress_report` or `method_tutorial`; depth is `overview`, `standard` or `detailed`. New initialization proposes `research_report` / `detailed`; explicit user intent wins. |
-| Audience and purpose | Audience role and prior knowledge; what they should understand, discuss or decide after the talk. |
-| Time | Target minutes and whether Q&A is included; when included, agree on reserved `qa_minutes`. For example, 25 minutes including 5 minutes of Q&A leaves 20 minutes for visible slides. |
-| Language | Slide and delivery language, including any bilingual requirement. |
-| Style and references | Desired tone/density; supplied template or reference deck and whether to follow its layout or only its visual style. Preserve or explicitly revise the proposed `design_mode` and `style_intent`; default to applying Academic Navigator. |
-| Scope and structure | Main focus, required sections, exclusions and any required connection to the user's research. Record the chosen structure in `sections`. |
-| Deliverables | Requested artifacts, such as editable PPTX, PDF or speaker notes. Record a nonempty `deliverables` list. |
+| Scope | Research question, purpose, exclusions, connection to the user’s work and ordered `sections`. An empty list allows a proposed structure. |
+| Type | Propose `research_report` even for one source. Honor requests for `paper_talk`, `literature_review`, `progress_report` or `method_tutorial`. |
+| Depth | Propose `detailed` unless the user prefers `standard` or `overview`. Agree on omissions or extra time if notes and backups cannot resolve a timing conflict. |
+| Audience | Role, prior knowledge and intended learning or decisions. |
+| Time | Resolve `qa_time_included`. If true, reserve positive `qa_minutes` below `target_minutes`. Otherwise use zero. Budget visible slides against the difference. |
+| Language and design | Slide and delivery languages, density, tone and which visual or layout features to follow. |
+| Delivery | Nonempty `deliverables`, file destinations, confidentiality and other explicit constraints. |
 
-Reuse a clearly requested report type/depth rather than asking redundant questions.
-For a detailed research report, establish the central topic, must-cover questions and
-exclusions in `purpose` and `sections`, including any requested connection to the user's
-work. When the requested coverage cannot fit the speaking budget, propose a coherent
-main deck plus detailed notes/backups; obtain agreement for material omissions or a
-longer talk. Do not quietly turn a comprehensive report into a short abstract.
+Choose a short topic or title for `--name` in the talk language. Avoid unsupported claims.
+Run `scripts/workflow.py init` from the request directory with the resolved script path.
+If you change directories first, pass an absolute `--project` based on the original directory.
+Use a new empty workspace. The default is `./outputs/<project-name>/`.
+Init cleans unsafe characters, keeps Chinese and adds `-02`, `-03` and later suffixes for collisions.
+Without `--name` it uses the first source filename stem.
 
-Initialization accepts repeated `--source` for mixed file types; actual reading depends
-on available tools. Assign each source an appropriate `role` before accepting intake,
-for example `research_source`, `reading_note`, `user_result`, `background_reference`
-or `style_reference`. Keep the originals and hashes. A note's interpretation is not
-automatically a finding of the paper it describes, and a private result is not a
-published benchmark. Record a style-only reference as such rather than citing it for
-research claims.
+Use one `--source` per selected file. Keep the printed workspace path and generated [brief](../templates/brief.example.json).
+Preserve source IDs, original copies, paths and hashes. Record exact versions and assign roles before acceptance.
 
-Ask about missing or contradictory essentials in small batches, normally 1–3 short
-questions. Use concrete choices suited to the request and offer “you decide” when the
-choice can be delegated. Do not send a questionnaire whose answers are already in
-the conversation. Resolve the core audience, purpose and time rather than silently
-inventing them. Propose reasonable defaults for minor unspecified details in the
-summary; preserve confidentiality and other explicit constraints as well.
+- Use `research_source` for primary research and `background_reference` for foundations.
+- Use `reading_note` for interpretations and `user_result` for the user’s own results. Keep each distinct from published findings.
+- Use `style_reference` only for design. Exclude these IDs from evidence, original figures and tables.
+  If a deck also supplies evidence, identify the content source and its role explicitly.
+
+Keep `workflow_version: 1` separate from `design_contract_version: 1` in new workspaces.
+Without `--template`, init proposes Academic Navigator in `design_mode` and `style_intent`.
+With a supplied template, it selects `user_override`. Follow the [design rules](story-and-style.md#style-decisions) for both modes.
+Selection alone establishes neither consent nor actual application.
+
+Give requested files distinct workspace-relative paths in `output_files`.
+Defaults under `exports/` are `<project-name>.pptx`, `<project-name>-preview.pdf` and `<project-name>-notes.md`.
+Honor explicit paths. Keep saved filenames on resume. For revisions, choose unused paths before handoff.
 
 ### Confirm the brief and record the response
 
-Present a compact, readable summary covering the decisions above, source availability
-and consequential assumptions. Distinguish user-supplied requirements, recommendations
-awaiting acceptance and decisions made under an explicit delegation. Ask the user to
-confirm or correct the summary, then wait. After changes, refresh the summary and seek
-acceptance unless the response clearly authorizes proceeding with those changes.
+Run `python scripts/workflow.py intake --project <private-workspace>` from the resolved skill directory.
+Show the workspace path, sources, decisions and consequential assumptions.
+Separate user requirements, proposed defaults and explicitly delegated choices.
+Ask for confirmation or corrections and wait unless a prior directive already covers the work.
+After changes, refresh the summary. Reuse accepted decisions and any applicable authorization.
 
-An actual prior instruction to proceed with stated requirements without another
-confirmation, or to let the agent choose missing details, can satisfy this gate within
-its stated scope. Record the instruction and explain the resulting decisions in the
-summary; do not ask again for authorization already given. A generic “make a PPT” is
-not a delegation. Silence, elapsed time and a generated brief are not confirmation.
-Delegation applies only to its stated scope: “you decide the style” does not resolve
-an unknown audience or time budget or waive confirmation of those decisions.
+Keep `intake_confirmation` in `brief.json` accurate.
 
-Set `qa_minutes` to a positive value smaller than `target_minutes` when
-`qa_time_included` is true; otherwise set it to zero. An unset Q&A inclusion decision
-must be resolved before acceptance. Budget visible slides against `target_minutes`
-minus `qa_minutes`.
+- Leave `status` pending until the user accepts (`confirmed`) or authorizes proceeding with delegated choices (`delegated`).
+- Put the actual instruction or a retrievable conversation reference in `user_response`. Never invent a quote.
+- Keep the generated `requirements` snapshot intact. It covers audience, timing, Q&A, language, purpose,
+  sections, style intent, deliverables and source IDs, hashes and roles. It includes type, depth, workflow and design versions
+  and design mode when present. It excludes assumptions and source version labels.
+  Preserve missing fields in older accepted briefs.
 
-Record `intake_confirmation` in `brief.json` with:
-
-- `status`: `pending` until accepted, `confirmed` for an accepted brief, or `delegated`
-  when an actual instruction authorizes proceeding and covers the choices made.
-- `user_response`: the actual confirmation/delegation message, or a retrievable
-  conversation reference. Do not invent or paraphrase approval as a user quotation.
-- `requirements`: a snapshot of `audience`, `target_minutes`, `qa_time_included`,
-  `qa_minutes`, `language`, `purpose`, `sections`, `style_intent`, `deliverables`, and `sources`.
-  Each source entry contains only `id`, `sha256` and `role`.
-  Keep assumptions separate.
-  If present, include `presentation_type`, `detail_level`, `design_contract_version` and `design_mode`.
-  The snapshot must match the current brief.
-  Older accepted briefs without these fields remain valid.
-  Do not add defaults or reopen acceptance merely because the skill changed.
-
-From the resolved skill folder, prepare the pending requirement snapshot with
-`python scripts/workflow.py intake --project <private-workspace>`. Record an accepted
-status only after the real user response or qualifying prior directive.
-Mandatory CLI arguments and a style profile's `verified` status do not establish
-user consent. Validation can check the record and snapshot consistency, not whether
-the conversation actually authorized the work; the agent must verify that evidence.
-
-If an accepted requirement or source fingerprint changes, update the brief and obtain
-confirmation for the affected material change, unless an existing delegation covers
-it. Reuse unaffected accepted decisions. Pass the accepted brief and real directive
-to production as constraints; still follow the current backend's own confirmation
-rules and never fabricate its acknowledgments or internal design locks.
+A generic PPT request, silence, elapsed time or a successful script cannot establish consent.
+Delegation covers only the stated choices. Permission to choose the style leaves an unknown audience or duration unresolved.
+Make sure that the actual conversation supports the record. The tool can only compare the snapshot and brief.
+Reconfirm changed requirements, source identities, hashes or roles outside the delegated scope.
+Pass the accepted brief and directive to production. Never manufacture backend approvals or design locks.
 
 ## Evidence ledger
 
-Use `templates/evidence.example.json`. For each important claim keep:
+Use the [evidence example](../templates/evidence.example.json) for each important claim.
+Record its ID, statement, kind, source IDs, exact locator, conditions, limitations and unresolved issues.
+Give each number units and a denominator where applicable. Set review status only after reading.
 
-- ID, wording and kind: source claim, author interpretation, presenter analysis, illustration.
-- Source IDs and exact page/section/figure/table/equation locator.
-- Conditions, limitations, numbers with units/denominators and unresolved issues.
-- A review status reflecting actual reading, never optimistic auto-approval.
-
-For cross-source synthesis, list every supporting `source_id` and qualify its locator
-by source, such as `S1: Table 2; S3: results.csv, row 4, accuracy column`. Preserve
-dataset, protocol, units, sample size and uncertainty differences. Separate comparable
-observations, unresolved disagreements and presenter interpretations; do not average
-incompatible benchmarks or present a possible explanation as an established cause.
-
-Do not inflate a hypothesis into a proven mechanism, a nonsignificant comparison into
-an established effect, or a benchmark observation into a universal limitation. Keep
-original terminology; explain it rather than replacing it with a convenient synonym.
-State conflicts openly. Distinguish what the authors claim from what their experiment
-actually isolates, without silently replacing the author's position.
+For synthesis, qualify each locator by source, such as `S1: Table 2` or `S3: results.csv, row 4, accuracy`.
+Preserve differences in datasets, protocols, units, sample size and uncertainty. Never average incompatible benchmarks.
+Keep original terminology. Distinguish what authors claim from what the experiment isolates and what the presenter infers.
+Keep hypotheses, nonsignificant comparisons and benchmark limits within their demonstrated scope.
 
 ## Reading strategy
 
-Read the problem and contributions, then task/formalization, method, metric definitions,
-main evidence and limitations. Read appendices supporting selected claims and examples.
-Select figures only after interpreting their axes, legend, experimental scope and caption.
-For raw-result data supplied by the user, retain file/column/row locators and processing steps.
+Read the problem, contributions, formalization, method, metrics, results and limitations.
+Read supporting appendices. Interpret axes, legends, scope and captions before selecting figures.
+Use native text and rendered pages first. Reserve OCR for image-only content.
+Inspect numerals, signs, subscripts and axes manually. Record discrepancies when the parser loses table columns.
 
-Read mixed materials according to their role: project reports for objectives and progress,
-logs/data for observed results and conditions, notes for leads and interpretation, papers
-for cited methods and published evidence. Reconcile terminology across sources without
-erasing real differences. If a cited original is absent, identify the claim as supported
-only by the supplied secondary material; flag the gap rather than inventing an original
-locator or fetching unrelated literature to fill the deck. For necessary background or
-benchmark concepts, purposeful primary-source image sourcing is allowed unless the
-user restricts sources or browsing. Record the external image as attributed context,
-not new result evidence, following `story-and-style.md`. Adding substantive research
-claims still requires the accepted scope or an authorized source-gap resolution.
+Use project reports for objectives and progress. For raw data and logs, record processing steps and file, column and row locators.
+Use notes for leads. When an original is absent, attribute the claim to the secondary source and flag the gap.
+Follow [figure handling](story-and-style.md#figure-handling) for external background images within the permitted scope.
+New substantive claims require an accepted scope or permission to resolve the gap.
 
-Prioritize text extraction and native page rendering. OCR is a last resort for genuinely
-image-only content; manually confirm numerals, signs, subscripts and axis text. An image
-of a table can override a parser that lost columns; record the discrepancy.
+## Test the central claims before planning pages
 
-## Exit review
+Start from the question that the audience needs to answer.
+For each central claim, follow the argument back to the original evidence.
 
-Can a reviewer trace each main takeaway to concrete evidence? Are prerequisites defined?
-Are source-derived observations, outside background, author conjectures and our analysis
-separated? Do source gaps or contradictions materially change the talk? Do not advance
-while a key figure or important result is merely guessed.
+| Question | What to record in `analysis/evidence.json` |
+|---|---|
+| Where does the previous approach fail? | The observed limitation, comparison and conditions under which it occurs. |
+| What does each design choice address? | The proposed mechanism and the evidence that isolates its effect, if any. |
+| How far does the result generalize? | The measured outcome and scope, plus any competing explanation that the study leaves open. |
+| Can the studies support one comparison? | Comparable settings, protocol differences, contrary results and missing information. |
+| What can this audience conclude? | A qualified statement, its source and any separate presenter interpretation. |
+
+Use the existing `statement`, `kind`, `conditions`, `limitations` and locator fields.
+For example, if two studies use different test sets, describe each result under its own conditions.
+Do not rank the methods from those scores alone.
+For a theorem, examine the assumptions and the scope of the proof instead of demanding experimental evidence.
+If an accepted claim conflicts with the source, flag the conflict before changing that claim.
+Mark an unresolved issue that prevents a defensible talk with `unresolved_blocker: true`.

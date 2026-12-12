@@ -2,38 +2,35 @@
 
 ## Adapt the narrative to the research type
 
-Integrated research report: research question → necessary background → organizing
-framework/methods → evidence across materials → comparisons and analysis → limitations
-and supported implications. Connect the user's progress and proposed next steps when
-the request and materials support them. Select relevant sections, not a mandatory
-chapter template; do not invent original contributions or experiments to fill a section.
-Empirical paper: phenomenon → hypotheses → controlled setup → evidence → scope.
-Method paper: limitation → design idea → mechanism → comparisons/ablations → analysis.
-Theory paper: definitions → motivating example → assumptions → result → intuition → limits.
-Review: organizing question → taxonomy → evidence across sources → agreement/conflict → agenda.
-Progress report: objective → work done → evidence → failure diagnosis → next decisions.
+Start with the requested structure. If the user leaves it open, choose a sequence that fits the research.
 
-Use the user's requested structure when explicit. Add only the foundations needed by this
-audience, usually a concrete task example, an interaction/model diagram and the evaluation
-unit. Do not spend five slides explaining AI to AI researchers.
+| Talk | Possible sequence |
+|---|---|
+| Integrated report | Question → necessary background → methods → evidence across materials → comparisons → limits and implications |
+| Empirical paper | Phenomenon → hypotheses → controlled setup → evidence → scope |
+| Method paper | Limitation → design idea → mechanism → comparisons and ablations → analysis |
+| Theory paper | Definitions → example → assumptions → result → intuition → limits |
+| Review | Question → taxonomy → evidence → agreement and conflict → agenda |
+| Progress report | Objective → work → evidence → failure diagnosis → decisions |
+
+Teach only the prerequisites this audience needs, such as the task, model or evaluation unit.
+Include the user’s progress and next steps when the request and evidence support them.
 
 ## Synthesize materials and control depth
 
-Organize a report by questions, mechanisms, evidence or project decisions, not by the
-order files arrived. Use a common set of comparison dimensions where defensible.
-Cross-source agreement, disagreement and missing evidence each have a place; preserve
-which observations are published, the user's own results or presenter analysis. Multiple
-sources need not appear on every page, but their roles should form one coherent story.
-Explicit single-paper talks remain valid and do not require outside sources.
+Organize sources around questions, mechanisms or decisions. Preserve attribution, disagreements and evidence gaps.
+Use common comparison criteria only where the [evidence](preparation.md#test-the-central-claims-before-planning-pages) supports them.
+A single-paper talk needs no extra sources.
 
-`detail_level` specifies explanation depth, not text density. `overview` emphasizes the
-central question and strongest evidence; `standard` adds enough method and evaluation
-detail to follow the argument; `detailed` explains needed definitions/assumptions, the
-method's mechanism, experimental setup, key results, comparisons, uncertainty and
-limitations when supported. Include transitions and sufficient speaker notes to teach
-the material, rather than converting headings or an abstract into a finished report.
+Use `detail_level` to plan the explanation.
 
-For detailed or multi-material reports, add `coverage` beside `slides` in `design/slide_plan.json`.
+- `overview` covers the question and strongest evidence.
+- `standard` adds the method and evaluation details needed to follow the argument.
+- `detailed` explains definitions, assumptions, mechanisms, setup, comparisons, uncertainty and limits where supported.
+
+Map the accepted questions to `coverage` beside `slides` in `design/slide_plan.json`.
+For new `research_report` jobs, preflight requires a nonempty list at `detailed` depth or with multiple content sources.
+Style references do not count toward that total. Earlier workspaces can omit the list.
 Give each entry a `topic` and a `disposition`.
 Allowed values are `main`, `backup`, `main_and_backup`, `notes`, `excluded` and `source_gap`.
 List existing IDs in `source_ids` and `slide_ids` without duplicates.
@@ -53,249 +50,146 @@ silently omit it, shrink fonts or promise a detailed talk in an implausible time
 
 ## One core visual, one page job
 
-The core visual may be an original figure, coherent panels, equation, table, teaching
-example or original explanatory diagram. "One visual" does not mean one image file.
-Read it as: question → axes/variables → comparison → observation → qualified conclusion.
-Key interventions often deserve a setup page before a results page.
+Give each content slide one question and one coherent visual.
+A visual can combine panels, an equation, a table, a labelled teaching example or a diagram.
+Guide the reader from axes or variables through the comparison to a qualified conclusion.
+Use a setup page when an intervention needs separate explanation.
 
-Write display text for viewers and notes for the speaker. Notes include evidence locators,
-reading order, the useful interpretation, limitations, transition and planned seconds.
-If text cannot fit legibly, shorten or split the page before reducing font size.
-Budget space for the accepted navigation, title, gutters and source/footer before
-placing body copy or evidence. Prototype long titles and the densest evidence at the
-intended presentation size; preserve usable margins instead of expanding text into
-page chrome. The main argument must work without audience zooming or a full-table
-backup being opened during the talk.
+Write the [slide plan](../templates/slide_plan.example.json) before handoff. Preserve the approved roster during production.
 
-Specify the final `display_title` separately from `on_slide_text` (final body copy).
-`question`, `topic`, `takeaway` and `reading_order` are planning metadata, not four more
-things to print. Choose titles by page function: a topic for foundations, a numbered
-question when it helps the argument, a supported finding for results. Read all display
-titles together to check the talk's outline, then read each page aloud. Replace awkward
-translations, metaphors and repeated disclaimers with direct explanations. Define a
-technical term once and use a consistent Chinese/English form; keep established English
-terms where the audience/reference uses them. Do not strengthen a finding while polishing.
+| Field | Use |
+|---|---|
+| `display_title` | Final title. Choose a topic for foundations, a question for inquiry or a supported finding for results. |
+| `on_slide_text` | Exact body copy as a list of nonempty strings. Use `[]` when there is no copy. |
+| `question`, `topic`, `takeaway`, `reading_order` | Planning fields. Print only what the display copy specifies. |
+| `speaker_notes`, `seconds` | Evidence locators, reading order, interpretation, limitations, transition and planned time. |
 
-Prefer affirmative metric definitions (what the axis measures) to repeated statements of
-what it does not measure. Preserve consequential distinctions and experimental conditions.
-Put full provenance and secondary caution in notes; the main reasoning must still be
-understandable from the visible page. Do not shorten every page to the same number of labels.
+Read titles together as an outline. Read each slide aloud.
+Define terms once. Keep established English terms where the audience uses them.
+Replace awkward translations, metaphors and repeated disclaimers with direct definitions.
+Describe what a metric measures. Preserve consequential conditions and the strength of each finding.
 
-By default, keep the cover limited to the talk/paper title and supplied metadata such
-as presenter, occasion, date and source. Do not add
-a background lesson, findings teaser or invented presenter information. Put the
-necessary background on a separately planned content page and rebalance the time
-budget; a cover is an explicit exception to the core-visual requirement. A different
-opening format requires an explicit user choice or accepted replacement template.
+The default cover needs no core visual. Use only the title and supplied metadata, such as presenter, occasion, date and source.
+Never copy identities, logos or confidential content from a style reference without permission.
+Keep findings off the cover. Plan and time background separately unless the user accepts another opening.
 
-For several passages on one page, group by meaning: stages, parallel comparisons,
-observations versus implications, or a claim with its qualification. Use numbers for
-an ordered argument and restrained frames or a shared panel for related text. Give
-each group a short heading and enough separation to reveal the reading order. Record
-the intended groups in the page plan; retain evidence qualifiers with their claim.
-The default `content_grouping` policy records `enabled: true` and selected `treatments`
-such as `cards` or `numbered_blocks`; it does not require the same group count on every page.
-Define a small set of component classes: peer explanation cards share dimensions,
-padding and edge treatment within each layout variant, including across pages. Edit or
-split excess copy rather than enlarging an isolated card. Evidence frames and commentary
-are different classes; preserve source-image aspect ratios rather than forcing every
-container to match. Record minimum gutters and padding in the style profile. At
-1280 × 720, start with 24–32 px between peer cards and scale with the canvas; keep a
-clear gap after accounting for borders, shadows and text. Do not turn every sentence
-into a separate card or surround a legible figure with decorative boxes. If groups
-still feel crowded, simplify or split the page rather than squeeze the gutters.
+Reserve space for navigation, title, gutters and sources before placing evidence.
+Use a flow diagram for a sequence or align comparable observations along one axis.
+Size figures for the smallest critical label at presentation size. Shorten copy or split a page before shrinking type.
+Keep the main argument understandable without zoom or backup slides.
+
+Group each claim with its qualification. Use the accepted `content_grouping.treatments`.
+Default choices are `headings` for related text, `numbered_blocks` for sequences and `cards` for distinct groups.
+A single diagram, equation or figure can stand alone.
+Keep peer dimensions, padding and edges consistent across pages within a layout.
+Preserve evidence aspect ratios independently of commentary boxes.
+Record gutters and padding. Start with 24–32 px between peer cards at 1280 × 720 and scale with the canvas.
+Allow for borders, shadows and text. Split crowded groups before reducing gaps.
 
 ## Style decisions
 
-Unless the user supplies a different style or template, select the built-in synthetic
-`assets/academic-navigator/` template workspace. Its defaults are a title-information cover,
-separate background, coordinated navigation/title separator/page badge, semantic text
-groups, body-only figures, fixed typography roles and one native emphasis color.
-Record this basis in the project style profile; user overrides take precedence. The
-defaults concern visual organization, not a fixed topic, chapter count or slide count.
+Use the built-in [Academic Navigator](../assets/academic-navigator/) unless the user chooses another design.
+Preserve `design_contract_version: 1` and matching `academic_navigator` values in `brief.design_mode` and `style.design_contract.mode`.
+Keep the generated absolute root, spec and `template_reference.status: selected`.
+Resolve older pending choices before preflight.
 
-Preserve init's `design_contract_version: 1`, `design_mode: academic_navigator` and
-matching `style.design_contract`. Keep the absolute template root and
-`template_reference.status: selected` that init generates. These propose the default for intake.
-Keep `applied` false until production uses the template. Resolve older pending selections before preflight.
-Follow `production-handoff.md` for the template snapshot, backend gates and application record.
-A style name or similar colors cannot prove template use.
+For an explicit replacement or free design, set both modes to `user_override`.
+Record the actual instruction in `override.user_instruction` and explain the change in `override.reason`.
+Identify the rules it replaces. Font or color changes alone leave navigation, cover and grouping rules in force.
+General design delegation and backend recommendations do not authorize a replacement.
 
-If the user explicitly chooses another template or free design, set `brief.design_mode` and `style.design_contract.mode` to `user_override`.
-Record the actual instruction or accepted choice in `override.user_instruction`.
-Explain the override in `override.reason`.
-Record which defaults the choice replaces. Generic PPT requests and delegated design do not override the default.
-A backend's free-design recommendation does not authorize an override.
-A different palette or font does not waive navigation, cover, page-chrome or grouping requirements.
+Compare planned page roles, style and exceptions with the accepted brief before setting `review_status` to `verified`.
+Keep `template_reference.applied` false in the preparation snapshot.
+Record [installation](production-handoff.md#apply-the-selected-template) and [visual acceptance](review-and-revision.md#template-application) separately.
 
-At the backend's allowed stage, inspect the selected template's rendered pages and formatting.
-Record observed, user-required and inferred decisions separately.
-Text statistics can omit fonts and colors inherited from a theme or master.
-Do not reuse another presenter's identity, organization logo or confidential content merely to match a reference's style.
+Use the [style profile](../templates/style_profile.example.json) as a field guide. Keep the root from `init`.
+At the permitted stage, inspect rendered reference pages and formatting. Theme inheritance can hide fonts and colors from statistics.
+For user-edited decks, follow [reference calibration](reference-calibration.md). Repeated user edits take priority over generic defaults.
+Separate measured observations, user requirements and inferences. Keep private content and identities out of reusable examples.
 
-Choose aspect ratio, typography, palette, source/footer convention and 3–5 compatible
-layout patterns. Make academic visual density purposeful: enlarge the core visual,
-arrange comparison panels, add only necessary annotations. Avoid big empty title-only
-section dividers unless they serve the timing and narrative. Avoid copy-paste card grids.
+### Typography and color
 
-For new work without an explicit font choice, use Times New Roman for English and
-Microsoft YaHei for Chinese. Set `typography.font_family` and each default role's
-`font_family` to `Times New Roman, Microsoft YaHei`, with
-`latin_font_family: "Times New Roman"` and `cjk_font_family: "Microsoft YaHei"`.
-The default Latin-first stack gives SVG/CSS previews the intended English face because
-Microsoft YaHei also covers Latin characters. If the current backend resolves scripts
-separately or needs an equivalent authoring realization, record its actual mapping and
-any preview difference; verify the delivered PPTX's fonts and mixed-script line fit.
-Stack order alone cannot prove the final fonts or safe textbox width.
-Verify both fonts are available to the production
-and rendering environments; do not silently substitute a different family. Existing
-accepted project styles and explicit user font choices remain valid.
+Keep the accepted canvas and typography. Default to Times New Roman for English and Microsoft YaHei for Chinese.
+Preserve `latin_font_family` and `cjk_font_family`. Use `Times New Roman, Microsoft YaHei` for `typography.font_family` and default roles.
+The Latin face comes first because Microsoft YaHei also covers Latin characters.
+Make sure that production and rendering can use both fonts. Report missing faces.
+Record equivalent backend script mappings and preview differences. Inspect mixed-script line fit in the final PPTX.
+Respect saved styles and explicit font choices.
 
-In `typography.roles`, define a small set of named roles with installed `font_family`,
-`font_size_px` and agreed weight, such as title, body, annotation, navigation and footer. Keep each
-role consistent across pages; a cover or backup exception must be explicit. Original
-figure lettering is source content, not an invitation to vary native slide text.
-Shorten copy, enlarge its area or split a page rather than shrinking one page's body
-font to fit. Keep normal body text neutral and use a limited palette with one primary
-emphasis color by default. Do not assign a new emphasis color to every method role,
-box or keyword. Record native emphasis colors in `palette_policy.accent_colors` and
-their maximum count in `palette_policy.max_accent_colors`. Preserve original data
-colors and their meanings.
+Give each `typography.roles` entry a family, `font_size_px` and agreed weight. Record cover and backup exceptions.
+Keep native body text neutral. Record `palette_policy.accent_colors` and `max_accent_colors` with one emphasis color by default.
+Keep original figure lettering and data colors intact.
 
-Navigation starts enabled with no sections. Define the sections from the actual talk.
-Do not disable navigation to pass preflight.
-In `section_navigation`, record the enabled state, ordered sections, stable IDs and short labels.
-Record applicable pages, placement, equal-sized tab geometry, font role and inactive/active treatment.
-The default records
-`scope: "main_talk"`: each listed section must have a visible, non-exempt content page.
-Hidden backups do not create a separate chapter label. Record positive `tab_gap_px`;
-start with 16 px at 1280 px canvas width (roughly 12–16 px is a useful starting range),
-scale to the actual canvas, and confirm clear whitespace between tabs in the render.
-Use separate equal-width tabs with visible gaps and no continuous backing rail.
-New default profiles use `width_mode: "content"` and include computed navigation coordinates in the handoff.
-Size every tab for the longest numbered label, with 24 px padding on each side.
-Use at least 128 px per tab, rounded up to 8 px, on the 1280 px canvas.
-Align the group with the title and content at x48, at y20 with 44 px height.
-Keep its width within 1184 px and its right edge within x1232.
-Keep this geometry fixed across pages. Do not stretch a short group to fill the width.
-If the group exceeds the limit, shorten labels or replan the sections.
-Measure the final labels with the backend and inspect the rendered PPTX.
-Existing profiles without `width_mode` keep their accepted geometry.
-Keep label spacing, baselines and active shape consistent; highlight exactly the
-current section with the primary color. The active fill is sufficient: omit a second underline or indicator
-under that tab by default. The separate line below the body title remains. Labels follow this talk's actual structure; do not
-impose a fixed chapter sequence. Map each applicable page's `section_id` in the slide
-plan to one of those IDs; a backup either names its section or has an explicit
-navigation exception. A user-selected alternative may omit or replace the strip.
-With navigation enabled, visible pages apply by default; record
-cover/ending or other exceptions in `exempt_slide_ids`. Hidden pages may omit the strip
-and `section_id`; any supplied ID must still name an existing main-talk section.
-Reserve the strip's area so it does
-not compete with the title.
+### Navigation and page numbers
 
-Treat recurring navigation, title separator and page numbering as one `page_chrome`
-system. Record their geometry, applicable page types and exceptions in the style
-profile. By default, place the separator below the content title at a common
-position and keep a current-page-only number in a small background badge at the lower
-right. Count all physical pages, including the cover and backups, in one continuous
-sequence unless explicitly overridden; do not switch to a total-page fraction. Keep
-the badge clear of sources and data. A title-only cover can omit body navigation and the title rule
-without losing the shared typography and palette.
-The default policy uses `cover: {slide_ids: [...], title_information_only: true}`,
-`page_number: {format: "current", position: "bottom_right", background: true}` and
-`title_separator: {enabled: true}`. New workspaces receive page-chrome and content-grouping
-policies; initialization does not complete intake or approve their rendering. Cover IDs
-identify visible pages in the plan. Geometry, page-type exceptions and the numbering
-convention remain explicit design decisions.
+Keep `section_navigation` enabled for the default design. Fill its empty list from the actual talk.
+Record ordered IDs, short labels, applicable pages, geometry, font role and active and inactive treatments.
 
-When a user supplies their edited final deck, treat it as stronger style evidence than a
-generic profile. Read `references/reference-calibration.md` for pairwise analysis. Record
-observations in `style_profile.json`: reference slide numbers, title/body/caption sizes,
-figure footprint, whitespace, alignment, terminology, citation placement and opening/
-closing/backup choices. Distinguish observed rules, explicit requirements and assumptions.
-Keep identities and source material in the private project, not in a public skill profile.
+- For `scope: "main_talk"`, give each section a visible, non-exempt slide. Map applicable slides by `section_id`.
+  List cover, closing and other exceptions in `exempt_slide_ids`.
+  Hidden slides can omit the strip and ID or reuse a main section. Never create a backup-only tab.
+- For `width_mode: "content"`, use the coordinates in the handoff. On a 1280 px canvas, start at x48, y20.
+  Align with the title. Keep height at 44 px and total width within 1184 px, ending by x1232.
+  Size all tabs for the longest numbered label with 24 px padding per side.
+  Round up to 8 px with a 128 px minimum. Scale geometry with the canvas.
+  Keep a positive `tab_gap_px`, initially 16 px. Leave visible gaps without a continuous rail.
+  Keep positions fixed. Shorten labels or replan overflowing sections. Never stretch a short group to fill the width.
+- Highlight one section with the active fill. Omit an extra active underline. Keep the separate divider below the body title.
+  Measure final labels and inspect the PPTX for spacing, alignment and clearance.
+  Older profiles without `width_mode` retain their geometry. An accepted alternative can change or omit the strip.
 
-New plans use `communication_contract` v1 in the style profile (see its template): final
-display titles, citation placement and a small set of concrete acceptance rules. The helper
-requires separate audience-copy/reference-match reviews for this contract; it cannot judge
-the prose or reference match itself. Legacy workspaces without it remain supported.
-`citation_placement` is `compact_footer`, `notes`, or `per_slide`. For `per_slide`, every page
-records its own `citation_placement` as `compact_footer` or `notes`. `on_slide_text` is an
-explicit list of nonempty strings; use `[]` for a page with no body copy. Respect a user's
-clean-body reference: bibliography can live in
-notes, while necessary figure labels, conditions and disclosures remain visible. A legacy
-`source_footer` flag does not override the explicit communication contract.
+Record navigation, the title separator and numbering together in `page_chrome` with geometry and exceptions.
+Map cover IDs to visible slides. Title-only covers can omit body navigation and the divider.
+Keep the lower-right badge clear of sources and data. Show only the current physical page number on its background.
+Count covers and hidden slides in the sequence unless the user explicitly changes the convention.
 
-Prototype the opening, a foundation/mechanism page and a dense results page in the backend's
-allowed workflow. Evaluate figure legibility and natural wording at presentation size before
-expanding. Reuse the accepted page patterns; do not infer that larger fonts or fewer words
-are improvements when the user's reference already keeps the body composition intact.
+### Copy and citations
+
+Keep `communication_contract` v1 in new profiles with final copy rules and `citation_placement`.
+Choose `compact_footer`, `notes` or `per_slide`. For `per_slide`, specify one of the first two on every page.
+Keep necessary labels, conditions and disclosures visible even with citations in notes.
+The explicit policy takes precedence over `source_footer`. Preserve earlier contracts.
+
+Within the permitted backend workflow, prototype the opening, a mechanism or foundation page and a dense result.
+Judge legibility and wording at presentation size. Reuse accepted patterns without imposing layout or slide quotas.
+Review audience copy and reference match separately after export.
 
 ## Figure handling
 
-Actively consider relevant primary-source images for necessary background and benchmark
-pages, including when the supplied paper has no suitable image. Prefer the benchmark's
-original paper, official project/task documentation or original dataset page; select a
-real task scene or explanatory figure that teaches the agreed concept. Search only for
-the required context, respecting explicit source-only, offline and no-web limits. A
-single-paper talk can use this contextual visual sourcing without becoming a literature
-review; it does not authorize new result claims or replacing the supplied paper version.
+When `external_visuals` permits background or benchmark images, seek primary sources even if the supplied paper has none.
+Respect source-only, offline and no-web restrictions. Stay within the agreed topic and preserve the supplied paper version.
+Prefer original papers, official project documentation or dataset pages. Read the original page and inspect each image.
+If no suitable image exists, use a labelled native schematic or record the gap.
 
-Read the original page and inspect the actual image before use. Register its original
-URL, title/author, version/date, figure/page locator, retrieval date and local file/hash
-in the private source/figure inventory. Retain the available attribution/usage terms.
-Mark its role as external context/illustration, distinguish its benchmark version from
-the focal experiment and carry a concise source label plus full locator in notes. Do
-not imply that it depicts the focal paper's experiment. Use original image pixels and
-faithful crops; do not redraw or generate a lookalike of published evidence. If no
-suitable retrievable image exists, use a clearly labelled native teaching schematic or
-record the gap, rather than adding unrelated visual filler.
+In the [figure manifest](../templates/figure_manifest.example.json), keep original source IDs, versions and locators.
+For external context, record the URL, author, title, version, retrieval date, local file, hash and available usage terms.
+Use `context_illustration` with `usage: context_only` and a permitted `purpose` of `background` or `benchmark_context`.
+Record unique content `source_ids` and a `source_locator`. Distinguish benchmark versions and credit the source.
+Keep full locators in notes. Never use context to claim new results or imply that it depicts the focal experiment.
 
-Use `figure_manifest.example.json` for provenance. Original crop coordinates use the
-visible unrotated PDF page, top-left origin, PDF points. Check rotations and nonstandard
-page boxes; normalize a separate copy and update provenance when necessary. Never infer
-crop coordinates from unknown-resolution previews. Preserve original colors and scale.
+Use original pixels. Never redraw or generate measured results.
+Measure PDF crops in points from the top left of the visible unrotated page.
+For rotation or unusual page boxes, normalize a separate copy and update provenance.
+Never infer coordinates from previews of unknown resolution. Preserve original colors and scales.
 
-The presentation asset normally contains only the figure/table body. Remove the paper's
-Figure/Table number and descriptive caption, adjacent prose, cross-page text and outer
-whitespace; do not paste their long explanations into slide copy. Preserve the full
-caption and original page/context image separately in local evidence, and carry the
-explanation and full locator into notes. A concise native source locator or panel label
-may remain according to the citation policy. An explicit user request can retain a caption.
-Record the default as `figure_policy: {display_region: "body_only", caption_policy:
-"notes_only"}`. In each original figure/table record, the verified `path`/`sha256`
-identify its display crop; `context` retains the original context image and provenance,
-and `caption_provenance` retains the caption text and locator. These records support
-inspection; a policy string cannot prove that a crop excluded the caption.
+For original figures and tables, compare both files before marking the asset verified.
 
-Distinguish a prose caption from a data legend. Keep decoding information: axes, units,
-series/color/symbol legends, panel labels, table headers, footnote markers and uncertainty.
-Retain consequential metric definitions or statistical/experimental conditions from a
-caption on the slide as concise native text when the image would otherwise be misleading;
-notes alone cannot replace those conditions. If a shared legend is separate, bind it to
-the panels in the plan. Check both the display crop and full context before marking the
-asset verified, including when extraction supplied the image automatically. Avoid
-decorative icons drawn over data.
-For a dense source table, select a faithful crop of the rows/columns needed for this
-page's comparison and keep their original headers, method/baseline labels and decoding
-context attached. Several labelled original-image excerpts may form one coherent
-comparison; disclose selection and keep full context/provenance in local evidence.
-Retain uncertainty notation (for example SEM), units and consequential conditions on
-the page when they determine the reading. Do not silently replace a cropped-away
-baseline with a native claim or enlarge a column without its header. Put the complete
-table in a true backup when useful. Prefer a wider evidence panel, a separate setup
-page or a split comparison to shrinking the whole table into a narrow commentary
-layout. Judge the rendered critical values and labels rather than imposing one
-absolute font-size threshold on all source figures.
-Use native editable labels and explanatory diagrams, but do not claim a raster plot has
-editable source data. An accessibility description belongs in the asset inventory/notes.
+| Record | What to preserve |
+|---|---|
+| `path` and `sha256` | Display crop with original colors and proportions. Remove surrounding prose, caption, figure number and excess margins unless the user requests otherwise. |
+| `context` | Separate image of the full source context with its provenance. |
+| `caption_provenance` | Caption text and locator. Keep the explanation and full locator in notes. |
 
-For a conceptual scene that benefits from raster illustration, modest image generation
-is another option; follow `image-generation.md`. Match the accepted palette and visual
-style, keep text as native slide labels, register `kind: generated_concept`, and preserve
-the prompt, actual tool/model and output provenance. It is an illustration, not a source
-figure or measured result. Choose among source images, native diagrams and generation
-by teaching value; neither external search nor generation is mandatory on every page.
+Use `figure_policy.display_region: body_only` and `caption_policy: notes_only` by default.
+Keep axes, units, legends, symbols, panels, headers, footnote markers and uncertainty visible.
+Bind shared legends to their panels. Add concise native labels for conditions that affect interpretation.
+Keep decorative icons off data. Include accessibility descriptions in the inventory or notes.
+
+For dense tables, use labelled original excerpts with headers, baselines, methods and uncertainty such as SEM.
+Disclose the selection. Keep full context locally and the complete table in a hidden backup when useful.
+Widen the panel or split the comparison if critical values are unreadable.
+Use editable labels and diagrams. Describe raster plots accurately when reporting editability.
+For optional [generated concepts](image-generation.md), register the illustration separately from evidence.
 
 ## Exit review
 
