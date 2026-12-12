@@ -67,7 +67,7 @@ def workspace(root: Path, *, current_design: bool=False) -> Path:
     w.init(Namespace(project=project,source=[source],template=None,minutes=2,language='en',audience='researchers'))
     brief=d.load(project/'brief.json');brief['sources'][0]['version']='synthetic fixture v1'
     if not current_design:
-        brief.pop('design_contract_version');brief.pop('design_mode')
+        brief.pop('workflow_version');brief.pop('design_contract_version');brief.pop('design_mode')
         brief['style_intent']='Synthetic neutral style; no institution'
     brief['qa_time_included']=False
     # Fictional intake record for synthetic tests/examples, never actual user consent.
@@ -100,7 +100,11 @@ def workspace(root: Path, *, current_design: bool=False) -> Path:
         for slide in slides:
             slide.setdefault('display_title','Synthetic arithmetic teaching example')
             if slide['id']!='P01':slide['section_id']='example'
-    d.write(project/'design/slide_plan.json',{'slides':slides})
+    plan={'slides':slides}
+    if current_design:
+        plan['coverage']=[{'topic':'Synthetic arithmetic','source_ids':['S1'],
+                           'slide_ids':['P02'],'disposition':'main'}]
+    d.write(project/'design/slide_plan.json',plan)
     return project
 
 

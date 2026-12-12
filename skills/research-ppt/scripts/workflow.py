@@ -415,8 +415,7 @@ def intake_requirements(brief: dict) -> dict:
     """Snapshot user-facing choices, excluding later evidence/design review details."""
     result={key:brief.get(key) for key in INTAKE_FIELDS}
     # Preserve accepted legacy briefs that predate these choices without rewriting them.
-    result.update({key:brief[key] for key in PRESENTATION_CHOICES if key in brief})
-    for key in ['design_contract_version','design_mode']:
+    for key in [*PRESENTATION_CHOICES,'workflow_version','design_contract_version','design_mode']:
         if key in brief:result[key]=brief[key]
     result['sources']=[{key:src.get(key) for key in ['id','sha256','role']}
                        for src in brief.get('sources',[])]
@@ -425,7 +424,12 @@ def intake_requirements(brief: dict) -> dict:
 
 def intake_errors(brief: dict, *, require_confirmation: bool=True) -> list[str]:
     errors=[]
-    if 'design_mode' in brief and (not isinstance(brief['design_mode'],str) or brief['design_mode'] not in DESIGN_MODES):
+    if 'workflow_version' in brief:
+        if not version_one(brief['workflow_version']):
+            errors.append('Intake: workflow_version must be 1')
+        if not all(key in brief for key in PRESENTATION_CHOICES):
+            errors.append('Intake: new briefs require presentation_type and detail_level')
+    if 'design_mode' in brief and brief['design_mode'] not in DESIGN_MODES:
         errors.append('Intake: invalid design_mode; choose academic_navigator or user_override')
     for key,choices in PRESENTATION_CHOICES.items():
         if key in brief and brief[key] not in choices:
@@ -523,7 +527,7 @@ def init(args: argparse.Namespace) -> int:
         dest=root/'inputs'/('template'+args.template.suffix.lower());shutil.copy2(args.template,dest)
         sources.append({'id':'STYLE','path':str(dest.relative_to(root)),
                         'original_name':args.template.name,'sha256':sha256(dest),'role':'style_reference'})
-    brief={**presentation,'design_contract_version':1,'project_name':name,
+    brief={**presentation,'workflow_version':1,'design_contract_version':1,'project_name':name,
            'design_mode':'user_override' if args.template else 'academic_navigator',
            'output_files':{'pptx':f'exports/{name}.pptx','pdf':f'exports/{name}-preview.pdf',
                            'speaker_notes':f'exports/{name}-notes.md'},
@@ -560,7 +564,7 @@ def init(args: argparse.Namespace) -> int:
                 'Match the reviewed reference style and its communication choices when a reference is supplied; otherwise follow the recorded style basis.',
                 'Keep scientific conditions, uncertainty and meaningful qualifiers visible where needed to understand the claim; citation placement does not remove them.'
             ]}})
-    write(root/'design/slide_plan.json',{'slides':[]})
+    write(root/'design/slide_plan.json',{'coverage':[],'slides':[]})
     print(root)
     return 0
 
@@ -576,6 +580,10 @@ def preflight_report(root: Path, *, template_snapshot: Path | None=None) -> dict
     outputs=brief.get('output_files',{});output_paths=set()
     if not isinstance(outputs,dict):errors.append('Delivery: output_files must be an object')
     else:
+        if 'workflow_version' in brief and isinstance(brief.get('deliverables'),list):
+            for kind in brief['deliverables']:
+                if nonempty(kind) and kind not in outputs:
+                    errors.append(f'Delivery: missing output_files path for {kind}')
         for kind,relative in outputs.items():
             if not nonempty(kind) or not nonempty(relative):
                 errors.append('Delivery: output_files keys and paths must be nonempty strings');continue
@@ -681,6 +689,9 @@ def preflight_report(root: Path, *, template_snapshot: Path | None=None) -> dict
                                      'text_block_count':len(blocks)})
     coverage=data['design/slide_plan.json'].get('coverage',[])
     if not isinstance(coverage,list):errors.append('Coverage: must be a list')
+    elif (not coverage and 'workflow_version' in brief and brief.get('presentation_type')=='research_report'
+          and (brief.get('detail_level')=='detailed' or len(source_ids-style_ids)>1)):
+        errors.append('Coverage: detailed or multi-source research reports require a nonempty coverage list')
     else:
         visibility={slide['id']:slide.get('hidden') for slide in slides if nonempty(slide.get('id'))}
         dispositions={'main':{False},'backup':{True},'main_and_backup':{False,True}}

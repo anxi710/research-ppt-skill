@@ -16,6 +16,7 @@ class WorkflowTests(WorkspaceTest):
         self.assertIsNone(brief['qa_time_included'])
         self.assertEqual(brief['intake_confirmation']['status'],'pending')
         self.assertEqual(brief['intake_confirmation']['user_response'],'')
+        self.assertEqual(brief['workflow_version'],1)
         self.assertEqual(brief['presentation_type'],'research_report')
         self.assertEqual(brief['detail_level'],'detailed')
         self.assertFalse((project/'state.json').exists())

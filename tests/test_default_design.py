@@ -80,6 +80,45 @@ class DefaultDesignTests(WorkspaceTest):
         self.assertEqual(style['section_navigation']['width_mode'],'content')
         self.assert_preflight_passes()
 
+    def test_new_report_requires_coverage_by_depth_and_content_sources(self):
+        plan=d.load(self.plan)
+        plan.pop('coverage',None);d.write(self.plan,plan)
+        self.assert_preflight_fails('Coverage')
+        plan['coverage']=[];d.write(self.plan,plan)
+        with self.assertRaisesRegex(ValueError,'Coverage'):
+            self.handoff('empty-coverage')
+        brief=d.load(self.brief)
+        brief['detail_level']='overview'
+        other=dict(brief['sources'][0],id='S2')
+        brief['sources'].append(other)
+        for role in ['style_reference','user_result']:
+            other['role']=role
+            self.save_confirmed_brief(brief)
+            if role=='user_result':self.assert_preflight_fails('Coverage')
+            else:self.assert_preflight_passes()
+
+    def test_prior_design_v1_keeps_its_workflow_without_a_migration(self):
+        brief=d.load(self.brief)
+        brief.pop('workflow_version');d.write(self.brief,brief)
+        self.assert_preflight_fails('requirements changed')
+        self.save_confirmed_brief(brief);before=self.brief.read_bytes()
+        plan=d.load(self.plan);plan.pop('coverage')
+        d.write(self.plan,plan)
+        w.intake(Namespace(project=self.project))
+        args,_,_=self.applied_fixture()
+        self.assertEqual(w.gate(args),0)
+        self.assertNotIn('delivery_files',d.load(args.review))
+        self.assertEqual(self.brief.read_bytes(),before)
+
+    def test_new_workflow_requires_a_path_for_each_requested_file(self):
+        brief=d.load(self.brief)
+        brief['output_files'].pop('pdf');d.write(self.brief,brief)
+        self.assert_preflight_fails('pdf')
+        for version in [True,0,'1',2]:
+            brief['workflow_version']=version;d.write(self.brief,brief)
+            with self.assertRaisesRegex(ValueError,'workflow_version'):
+                w.intake(Namespace(project=self.project))
+
     def test_unplanned_navigation_blocks_handoff(self):
         style=self.style();style['section_navigation']['sections']=[];self.write_style(style)
         self.assert_preflight_fails('sections must be a nonempty ordered list')
