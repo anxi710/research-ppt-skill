@@ -1,68 +1,22 @@
 # Review, revision and delivery
 
-## Three independent questions
+## Assemble the delivery candidates
 
-1. **Content:** Does the slide accurately represent the source and the evidence strength?
-2. **Presentation:** Can this audience read and understand it in the available time?
-3. **Artifact:** Does the exported file actually contain and render what was intended?
-
-The production tool's successful exit code answers none of these completely.
-
-## Template application
-
-For a new default design-contract workspace, begin with the immutable handoff's
-template snapshot, its exact root and file fingerprints.
-Compare the handoff template manifest's digest with the build receipt's
-`template_application.handoff_template_sha256`. Verify `status: "applied"`, the real
-`installed_template_root`, and the referenced `application_record` file/hash. The record's
-matching digest/root, `application_notes` and complete `files` mapping identify the
-actual spec/prototype paths and hashes. Check source-to-installed mappings, allowing
-only the current backend's documented filename/provenance transformations. Read the
-actual installed specs/prototypes when
-needed to check a claimed mapping or adaptation. A selected template, successful copy,
-matching hashes, or a sentence saying the design follows the template does not establish
-that its visual elements reached the deck.
-
-For the default, the helper seeds `template_application` as pending. Complete it from actual PPTX renders
-and the accepted design contract, alongside the page-specific chrome, navigation,
-typography, palette and grouping checks. Check a representative cover, explanation and
-dense evidence page first within the backend's allowed production/review order, then
-inspect every final page and applicable exception. Representative pages cannot approve
-the unseen remainder.
-
-For `mode: "academic_navigator"`, verify the information-only cover, separately planned
-background, single-highlight navigation without an extra active underline, body-title
-divider, lower-right badge showing the current physical page only, fixed native text
-roles, limited accent palette, consistent peer groups/gutters and body-only source
-figure crops. Compare geometry and recurring elements with the selected prototypes and
-documented adaptations. An internal style-only or flat reuse label does not waive these
-binding visual requirements. For `mode: "user_override"`, check the actual user instruction
-and reason, then inspect the replacement's accepted rules, its actual backend selection/
-application evidence and all retained requirements. This mode does not require the
-default's parent snapshot or application-record schema.
-An explicitly accepted no-template override does not need template installation evidence;
-inspect its accepted design requirements directly. Do not invent an override after
-seeing an export that lost the default design.
-
-Missing installation/application evidence or a deck that discarded the selected design
-is a production defect. Return it to the backend with concrete slide observations and
-the missing required element; repair, rerender and review before acceptance. Do not pass
-`template_application` merely because the other checklist fields contain pass values.
-
-## Structural and rendering checks
+Use the final PPTX at the declared path for audit and rendering.
+If the user only wants a PDF or notes, retain the reviewed PPTX in the private workspace.
+Run `decktools.py audit` against the plan.
+For Academic Navigator, add `--academic-navigator`.
+Each blue badge must contain a native PowerPoint slide-number field, including on covers and hidden backups.
+The gate repeats this test.
 
 Verify ZIP/XML relationships, slide count/order, native text existence, note content, hidden
 flags and time-budget consistency. Box-boundary warnings need human/agent interpretation:
 intentional bleed is possible. Grouped/rotated shapes, theme inheritance and SVG handling
 require visual review even if no machine warning appears.
 
-When a backend lacks hidden-slide controls, use only the limited delivery-copy
-visibility repair in `production-handoff.md` before final hashing and review. Verify
-that package changes are confined to the planned slide-root visibility attributes
-and any existing `HiddenSlides` count; content and all other parts remain unchanged.
-Read back the actual visible/hidden sequence through Presentation relationships.
-Keep the raw export/report as provenance, and bind all acceptance records to the
-repaired delivery copy rather than treating the raw-export report as its approval.
+If the backend lacks hidden-slide controls, audit the [separate delivery copy](production-handoff.md#requested-output).
+Compare it with the raw export. Only planned visibility attributes and the existing `HiddenSlides` count can change.
+Read the resulting slide order and flags through Presentation relationships. Bind all acceptance records to that copy.
 
 Render the final PPTX in a real renderer. Use a temporary ZIP/XML-only copy to expose hidden
 slides for QA; do not resave the deck through a library merely to toggle visibility, because
@@ -70,175 +24,143 @@ unsupported advanced objects could be altered. Keep the original file unchanged.
 renderer identity, slide mapping, source PPTX hash and per-image hashes. The visible-only PDF
 is a separate delivery; all-slides QA must include every backup.
 
-Inspect all full-size slides and necessary detail crops, not just the montage. Confirm
-figure axes/legends/panels, image aspect ratio, readable fonts, title/figure agreement,
-citation placement, annotation placement, whitespace and excessive density. Read the notes.
-Check that critical definitions precede results and that teaching examples are labelled.
+Prepare each requested file before running `review-init`.
 
-## Projection readability
+- For a preview PDF, run `decktools.py render-pptx` again without `--include-hidden` in a fresh directory.
+  Compare the visible slide mapping with the final deck.
+  Copy the unchanged `main_slides.pdf` to `output_files.pdf` and retain the visible render report.
+- For separate speaker notes, export the final notes as nonempty UTF-8 Markdown at `output_files.speaker_notes`.
+  Compare the notes with the final slide order, including backup labels and source locators.
+- For additional requested files, use their declared paths and inspect their contents.
 
-After examining details at useful magnification, inspect the actual PPTX's main slides
-at the intended presentation size, with the whole page visible. Read the title, body,
-navigation and load-bearing figure labels/numbers at that size. Detail zoom supports
-source checking; it cannot excuse a main result that the audience cannot read. Check
-the densest evidence page, longest title/body and smallest critical labels first to
-catch a repeated layout problem, then review every page. A montage is for consistency,
-not for approving small text.
+Run `review-init` with the all-slide render report and the applicable handoff.
+It creates a pending form. New workspaces also record requested file paths and SHA-256 hashes in `delivery_files`.
+Never copy pass values from a previous review.
+Use the same form for all three passes and record concrete slide observations in `comments`.
 
-On dense evidence pages, verify the visible row/column headers, baseline identities,
-units, uncertainty notation and consequential conditions against full source context.
-A caption-free crop can still lose SEM or the comparison that makes a number meaningful.
-Keep key values and their decoding context legible together. If a full table fits only
-as tiny print, move it to a true backup and use faithful, labelled original-image
-excerpts with headers in the main deck; recheck the selection and context. Enlarge or
-recompose the evidence panel before reducing native font roles. Check that long text
-stays inside its content area and clears navigation, gutters, sources and page badges.
-Important explanation cannot depend only on notes when the visible page is ambiguous.
+## 1. Review the science
 
-Check exported native text for extra wrapping, isolated trailing characters and lines
-that escape a frame even when the SVG checker passed. Compare the actual native text
-frame with the planned content area and both script fonts. Repair at the backend's
-supported authoring/export layer using its current instructions; do not default to
-smaller fonts, remove scientific conditions or treat a valid SVG as evidence of a valid
-PPTX. A changed export mode or font stack requires a fresh actual-PPTX render and
-review of every affected page and recurring text role.
+Compare the deck and notes with the accepted scope, depth and coverage.
+Reject missing required topics or an abstract where the user requested detail.
+Keep published findings, user results and interpretations distinct. Retain exclusions and source gaps.
+Trace each central claim to its [evidence](preparation.md#test-the-central-claims-before-planning-pages).
+Recheck numbers, denominators, thresholds, units, budgets, model conditions, comparisons and uncertainty.
+Never combine incompatible protocols because two graphics line up.
 
-For default `academic_navigator` contracts, `review-init` seeds `projection_readability`
-as pending on every page. Complete it with concrete observations from the final PPTX
-render, including relevant evidence labels and the accepted role/exception of covers
-or hidden backups. A backup may be denser than a main slide, but the intended Q&A
-material still needs a usable reading view. Machine geometry/font checks, a source
-crop inspected alone and approval of an earlier render cannot pass this check.
+For `external_visual_provenance`, compare context images with their original sources, versions and credits.
+Keep them distinct from the focal experiment. Explain any omitted useful background or benchmark image.
+Inspect generated concepts for invented scientific details, interfaces, data, text, style drift and misleading attribution.
 
-On the actual PPTX renders, check display crops against their full source context: the
-paper's prose caption and adjacent text are removed unless explicitly requested, while
-data legends, table headers, units and consequential conditions remain readable. Check
-that explanations removed from the slide are present in notes or local evidence. Inspect
-each native text role for the agreed family, size and weight across pages, and compare
-emphasis colors with the limited palette. Theme/font statistics support this review;
-they do not replace seeing the final rendered text. Source-figure lettering and recorded
-cover/backup exceptions are reviewed separately.
-For the default fonts, inspect both English and Chinese in the final render:
-English uses Times New Roman and Chinese uses Microsoft YaHei, including navigation,
-titles, annotations and page badges where applicable. Check for substitution and
-mixed-language line reflow; a declared font stack alone does not prove either face
-rendered correctly. Follow an accepted explicit font override instead when present.
+## 2. Walk through the main talk as a listener
 
-When section navigation is enabled, check every applicable page for the same ordered,
-consistently spaced top labels, the correct single active section, agreement with its `section_id`,
-and clearance from the title and figures. The active fill should not gain a redundant
-underline; do retain the separate body-title divider. A correct SVG strip can still shift or lose
-fonts in PPTX export. Record these findings in the page's layout/reference review along
-with any explicit exceptions.
-For default `scope: "main_talk"`, compare the labels with visible non-exempt pages:
-no label exists solely for hidden backups or an exempt cover. Hidden pages can omit
-navigation or reuse an existing main section. Check actual whitespace between tabs
-against the declared positive `tab_gap_px`, scaled for the canvas; an unbroken dense
-bar fails this review even when all labels and colors are technically present.
-For `width_mode: "content"`, compare the rendered tabs with the computed coordinates in the handoff.
-Make sure that the group aligns with the title's left edge and each label has clear space on both sides.
-The tabs must keep the same width and position across pages.
-A short group stretched across the full width fails this review.
-When the corresponding policies are enabled, the helper also seeds pending
-`figure_framing`, `section_navigation`, `typography_consistency` and `palette_consistency`
-checks. Complete them from actual inspection, not from the presence of valid settings.
+Follow the visible pages and spoken explanation in order, with only the agreed audience knowledge.
+First read the titles together. Then follow the reasoning from the question to the conclusion.
+Identify where the listener learns each necessary term, how to read the evidence and why the next step follows.
+If a conclusion depends on opening a hidden slide, move the necessary reasoning into the main talk.
+Compare the planned seconds with the explanation and transitions, reserving the agreed Q&A time.
+Distinguish estimates from measured rehearsal times.
 
-Review page chrome as a complete system: navigation aligns across content pages, the
-title divider clears the title/figure, and the current-page-only badge stays at the
-agreed lower-right position with its background and numbering convention. Check
-declared cover/backup exceptions rather than adding body chrome indiscriminately.
-For a title-only cover, verify that it contains only approved title/metadata and that
-background explanation appears on its own planned page. On multi-passage pages, inspect
-whether headings, numbers or containers expose the intended semantic groups and reading
-order without crowding, decorative repetition or separating a qualifier from its claim.
-Compare peer component heights, padding and edge treatment both within and across
-pages; differing evidence-image carriers need not match commentary boxes. Confirm that
-minimum gutters remain visibly clear and no border, shadow or text crowds its neighbor.
-Any pending chrome/grouping checks require judgment from actual PPTX renders; schema
-validation and template previews cannot pass them.
-The helper seeds pending `page_chrome` when that policy is present and
-`content_grouping` when its policy is enabled. Complete them with concrete observations
-about the rendered cover, recurring elements and passage hierarchy.
+In new workspaces, complete the single `audience_walkthrough` field in the review.
+Describe a concrete transition, the evidence the listener can interpret and the fit to the speaking budget.
+Keep slide-specific findings in the existing page comments, including for earlier workspaces.
+Record any unresolved issue that prevents delivery in `unresolved_blockers`.
 
-For communication-contract workspaces, `audience_copy` and `reference_match` are separate
-pending checks on every page. Compare final titles/body with the display plan, read the
-titles as one outline and check terminology and direct wording. Compare page composition,
-font roles, figure size, annotations and citation placement with the recorded reference
-pages or style basis. Character counts cannot approve density. Inspect equations and
-time indices, and title fit after a font/editor change. Review comments must describe
-concrete observations, not merely repeat the check names. Legacy reviews remain valid
-under their original contract; do not copy approvals into a changed contract.
+## 3. Inspect the rendered slides
 
-## Scientific review
+Inspect each full-size slide and any detail crops. Compare the title with the figure and read the notes.
+Make sure that definitions precede results and that teaching examples have labels.
+Use the montage for consistency only. Record actual observations for each applicable pending item.
 
-Compare the final deck and notes with the agreed presentation type, depth and coverage
-record. For an integrated report, verify that material from different sources answers
-the central questions coherently, and that published evidence, user results and analysis
-remain distinct. Check explanations of prerequisites, mechanisms, setup and limitations
-where needed. Check contextual images against their original source and version,
-verify attribution, and ensure they are not presented as the focal paper's experiment
-or as support for a new result claim. A text-only background/benchmark page needs a
-deliberate reason when a useful primary-source illustration is available. Inspect
-generated concept images for false scientific details, invented interfaces/data/text,
-style drift and misleading evidence attribution. Missing required topics or a merely
-abstract-level deck are scope defects,
-even if every existing slide is visually correct. Retain exclusions and evidence gaps.
+### Template application
 
-Recheck each load-bearing numeric result, denominator, threshold, evaluation unit, budget,
-model condition, comparison and uncertainty. Author explanations and presenter inferences
-must not become unqualified slide facts. Different experimental protocols cannot be combined
-as one comparison merely because the graphics align nicely.
+For Academic Navigator, compare the [installation record](production-handoff.md#apply-the-selected-template) with the snapshot and installed files.
+Inspect the actual spec and prototypes for any claimed adaptations. Reject missing records or unexplained changes.
+
+Start with a cover, an explanation and a dense evidence page at the permitted stage.
+Then judge `template_application` separately on every final page against the accepted design and its exceptions.
+Matching hashes, other passing fields and representative slides cannot establish visual acceptance.
+If a required element disappears, report its slide and return the defect to production.
+
+For `user_override`, inspect the instruction, reason, retained requirements and actual selection and application evidence.
+An explicit no-template choice needs review against its own rules. Never invent an override to excuse a lost template.
+
+### Projection readability
+
+Inspect each full slide at its intended presentation size. Start with the longest title, densest body and smallest critical labels.
+Read the title, body, navigation, numbers and figure labels without zoom.
+For the default design, complete `projection_readability` on every page, including covers and hidden backups.
+Denser Q&A material still needs a usable reading view. Record the reason for any exception.
+
+Use the [accepted style profile](story-and-style.md#style-decisions) and final PPTX renders for each applicable item.
+
+| Review item | What to inspect |
+|---|---|
+| `figure_framing` | Compare crops with full context. Preserve aspect ratio, axes, labels, panels, legends, headers, baselines, units and uncertainty such as SEM. Keep necessary conditions visible. Keep removed captions in local evidence and notes. |
+| `section_navigation` | Compare label order, positions, equal widths and scaled `tab_gap_px` with the handoff. Match the single active fill to `section_id`. Keep visible gaps, no extra underline and a separate title rule. |
+| `typography_consistency` | Compare family, size, weight and line breaks across roles. Inspect mixed English and Chinese for font substitution. Check original figure lettering separately. |
+| `palette_consistency` | Compare emphasis colors with the allowed palette. Preserve the meaning of source colors. |
+| `page_chrome` | Inspect the title-only cover, separate background, divider clearance and lower-right current-page badge. Respect recorded exceptions. |
+| `content_grouping` | Follow the reading order. Keep claims with qualifiers. Compare peer dimensions, padding, edges and gutters across pages. Inspect borders, shadows and overlaps. Evidence frames can differ from commentary. |
+| `audience_copy` | Compare titles and text with the display plan. Read titles as an outline. Inspect wording, terminology, equations and time indices. |
+| `reference_match` | Compare composition, type roles, figure size, annotations and citations with reference pages or the accepted style basis. |
+
+For `scope: "main_talk"`, exclude sections that appear only on backups or exempt covers.
+Hidden slides can omit tabs or reuse a main section.
+For `width_mode: "content"`, compare actual coordinates with the handoff.
+Keep the group aligned with the title and leave space around each label.
+Reject a continuous bar or short group stretched across the page.
+
+If a table is too small, widen its panel or use labelled original excerpts with headers and full context.
+Move the full table to a hidden backup when useful.
+Keep the values and their interpretation readable together. Notes cannot fix an ambiguous visible result.
+
+Compare native text frames with the intended areas. Look for extra wraps, isolated characters, clipping and overlap.
+Inspect both script fonts in navigation, titles, annotations and badges.
+A valid SVG or a font declaration cannot prove that the exported PPTX fits.
+Repair through the current backend. Preserve scientific conditions and font roles.
+After font or export changes, render again and inspect every affected page and recurring role.
 
 ## Defects and repair
 
-Use categories `evidence`, `narrative`, `asset`, `layout`, `export`, `notes` and `timing`.
-A blocker prevents acceptance; a warning may remain only with a written rationale. Do not
-mark unseen pages passed. A judge model is an assistant to review, not ground truth.
+Classify issues as `evidence`, `narrative`, `asset`, `layout`, `export`, `notes` or `timing`.
+Blockers prevent acceptance. Give a written reason for any remaining warning.
+Models can assist review. Never approve unseen pages.
 
-Send layout/export fixes to ppt-master. Send source/claim problems to preparation, regenerate
-the handoff and then request backend changes. Own routine readability repair through
-delivery: do not hand over a known tiny table, overflowing title or crowded page for
-the user to rediscover. Record related defects together and request a coherent repair
-batch rather than repeatedly changing isolated boxes. Keep previous versions.
+Group related issues into [repair requests](production-handoff.md#revision-requests).
+Send layout and export defects to ppt-master. For source or claim problems, update preparation and regenerate the handoff first.
+For splits or reordering, reconcile slide IDs, physical order, navigation, numbering, visibility, coverage, notes and time.
+Preserve earlier versions. Render every new deck and review every final page, including recurring elements.
+Record the actual reviewer and mode. One agent can conduct a distinct review pass.
 
-After repair, rerender the actual new PPTX, inspect affected pages and compare recurring
-elements across the deck. Independently review every final page before acceptance;
-the production agent's claim or a first passing checker is insufficient. The same
-agent can conduct a distinct review pass when no separate reviewer is available;
-record the actual review mode honestly. For page splits/reordering, reconcile stable
-slide IDs with physical order, navigation, page numbers, visible/hidden status, coverage
-links, notes and the speaking budget before rebuilding the handoff and QA records.
-
-Continue while a concrete repair can resolve the defects within the accepted scope.
-If repeated local changes do not help, simplify the composition or change the evidence
-selection with its context intact. Stop and explain an actual source, renderer or
-scope limitation when no justified repair remains; label the affected deliverable
-accordingly. No arbitrary retry count converts a failure to a pass, and routine repairs
-within the accepted brief do not require another user confirmation.
+Fix routine readability defects within the accepted scope without asking again.
+If local adjustments fail, simplify the composition or revise the evidence selection with full context.
+When no justified repair remains, report the source, renderer or scope limitation and label the affected output.
+A retry limit cannot turn failure into approval.
 
 ## Gate and audit trail
 
-`review-init` creates a pending checklist—never passed entries. It binds a real all-slide
-render report and a preparation handoff. Reviewer comments describe what was inspected.
-`gate` checks source/asset/preparation fingerprints, final PPTX, machine report, actual render
-mapping, page images and review coverage. It is a consistency gate, not a proof of scientific
-or visual correctness. Hashes do not authenticate reviewer judgment.
+After all three passes, run `gate` with the reviewed files and the all-slide `--render-report`.
+For a new job with a PDF preview, also pass the separate report through `--visible-render-report`.
+The gate compares the preview hash, source PPTX hash, visible slide order and PDF page count.
+It compares all requested files with the review and requires a written audience walkthrough.
+The gate also tests the handoff, source and asset hashes, audit, receipt and every reviewed page image.
+Reviewers judge scientific accuracy, audience fit and readability.
 
-Changing the contract, source, figure, file or render invalidates its old approval. Do not
-edit old hashes or merely copy old pass values. Renderer unavailable: label output as an
-unvalidated draft and describe what still needs inspection, never fabricate QA.
+If any reviewed file changes, refresh its dependent exports and start a new review.
+Never edit saved hashes to force agreement.
+If no renderer is available, label the output an unvalidated draft and state what remains uninspected.
+
+Earlier briefs without `workflow_version` keep their original review format and gate.
+Inspect all requested delivery files separately for these jobs.
+Do not add fields to an accepted brief merely to resume it.
 
 ## Delivery and iteration
 
-Deliver only existing artifacts. Normally: final PPTX, visible-only PDF, notes Markdown and
-an authorized source package with provenance, actual backend revision and build receipt.
-Use the brief's `output_files`: normally `exports/<project-name>.pptx`,
-`exports/<project-name>-preview.pdf` and `exports/<project-name>-notes.md` inside the private
-`./outputs/<project-name>/` workspace, relative to the request's working directory.
-The preview contains the final PPTX's visible slides; do not substitute the all-slide
-QA PDF that includes hidden backups. Preserve existing workspaces' saved paths and
-honor user overrides. New revisions use new filenames; inspect and hash the exact
-delivery copies and keep previous versions.
+Deliver only the requested files after the gate passes.
+Include a source package only with authorization.
+Honor the [saved delivery paths](preparation.md#intake) and keep previous versions.
+Use fresh filenames for revisions. Inspect and hash the actual delivery copies.
+Keep the all-slide QA PDF private. Deliver only the visible preview when requested.
 Record editable/raster elements and font requirements; never redistribute font binaries.
 
 A skill release must not include the private talk's PDFs, original images, institution logos,
