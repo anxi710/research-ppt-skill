@@ -16,7 +16,7 @@ import unicodedata
 from pathlib import Path
 from typing import Any
 
-from decktools import sha256, load, write, under, audit_pptx
+from decktools import add_command, sha256, load, write, under, audit_pptx
 
 PREP = ['brief.json', 'analysis/evidence.json', 'analysis/figure_manifest.json',
         'design/style_profile.json', 'design/slide_plan.json']
@@ -1051,18 +1051,24 @@ def gate(args: argparse.Namespace) -> int:
 
 def parser() -> argparse.ArgumentParser:
     p=argparse.ArgumentParser(description=__doc__);subs=p.add_subparsers(dest='command',required=True)
-    s=subs.add_parser('init');s.add_argument('--project',type=Path,help='Explicit workspace; default: outputs/<name> under the current working directory');s.add_argument('--name',help='Short topic name summarized by the agent; falls back to the first source filename');s.add_argument('--source',type=Path,action='append',required=True);s.add_argument('--template',type=Path);s.add_argument('--minutes',type=float,required=True);s.add_argument('--language',required=True);s.add_argument('--audience',required=True);s.set_defaults(func=init)
+    s=add_command(subs,'init',init)
+    s.add_argument('--project',type=Path,help='Explicit workspace; default: outputs/<name> under the current working directory')
+    s.add_argument('--name',help='Short topic name summarized by the agent; falls back to the first source filename')
+    s.add_argument('--source',type=Path,action='append',required=True)
+    s.add_argument('--template',type=Path)
+    s.add_argument('--minutes',type=float,required=True)
+    s.add_argument('--language',required=True)
+    s.add_argument('--audience',required=True)
     s.add_argument('--presentation-type',choices=sorted(PRESENTATION_CHOICES['presentation_type']),default='research_report',help='Proposed presentation type for intake; default: research_report')
     s.add_argument('--detail-level',choices=sorted(PRESENTATION_CHOICES['detail_level']),default='detailed',help='Proposed depth for intake; default: detailed')
-    s=subs.add_parser('intake',help='Prepare a pending requirements summary; does not confirm it');s.add_argument('--project',type=Path,required=True);s.set_defaults(func=intake)
-    s=subs.add_parser('preflight');s.add_argument('--project',type=Path,required=True);s.add_argument('--out',type=Path,required=True);s.set_defaults(func=preflight)
-    s=subs.add_parser('handoff');s.add_argument('--project',type=Path,required=True);s.add_argument('--run-id');s.set_defaults(func=handoff)
-    s=subs.add_parser('review-init');
-    for name in ['project','pptx','handoff','render-report','out']:s.add_argument('--'+name,type=Path,required=True)
-    s.set_defaults(func=review_init)
-    s=subs.add_parser('gate');
-    for name in ['project','pptx','handoff','render-report','audit','review','receipt','out']:s.add_argument('--'+name,type=Path,required=True)
-    s.set_defaults(func=gate)
+    add_command(subs,'intake',intake,'project',help='Prepare a pending requirements summary; does not confirm it')
+    add_command(subs,'preflight',preflight,'project','out')
+    add_command(subs,'handoff',handoff,'project').add_argument('--run-id')
+    inputs=['project','pptx','handoff','render-report']
+    add_command(subs,'review-init',review_init,*inputs,'out',
+                help='Start review after preparing all requested delivery files')
+    final=add_command(subs,'gate',gate,*inputs,'audit','review','receipt','out',
+                      help='Test the final deck, review and requested files before delivery')
     return p
 
 if __name__=='__main__':

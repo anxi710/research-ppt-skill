@@ -20,11 +20,8 @@ from typing import Any
 
 
 def sha256(path: Path) -> str:
-    h = hashlib.sha256()
     with path.open('rb') as f:
-        for b in iter(lambda: f.read(1024 * 1024), b''):
-            h.update(b)
-    return h.hexdigest()
+        return hashlib.file_digest(f, 'sha256').hexdigest()
 
 
 def load(path: Path) -> Any:
@@ -67,16 +64,16 @@ def inspect_template(args: argparse.Namespace) -> int:
     prs = Presentation(args.pptx)
     out = args.out.resolve(); out.mkdir(parents=True, exist_ok=True)
     fonts: Counter = Counter(); sizes: Counter = Counter(); colors: Counter = Counter()
-    rows = []; assets = {}; asset_dir = out / 'images'; asset_dir.mkdir(exist_ok=True)
+    assets = {}; asset_dir = out / 'images'; asset_dir.mkdir(exist_ok=True)
 
-    def visit(shapes, slide: int) -> list[dict]:
+    def visit(shapes) -> list[dict]:
         info = []
         for sh in shapes:
             entry: dict = {'name': sh.name, 'shape_id': sh.shape_id,
                            'bbox_in': [round(float(v) / 914400, 4) for v in
                                        [sh.left, sh.top, sh.width, sh.height]]}
             if sh.shape_type == MSO_SHAPE_TYPE.GROUP:
-                entry['children'] = visit(sh.shapes, slide)
+                entry['children'] = visit(sh.shapes)
             if sh.has_text_frame:
                 entry['text'] = sh.text
                 for p in sh.text_frame.paragraphs:
@@ -96,9 +93,8 @@ def inspect_template(args: argparse.Namespace) -> int:
             info.append(entry)
         return info
 
-    for n, slide in enumerate(prs.slides, 1):
-        rows.append({'slide': n, 'hidden': slide._element.get('show') == '0',
-                     'shapes': visit(slide.shapes, n)})
+    rows = [{'slide': n, 'hidden': slide._element.get('show') == '0', 'shapes': visit(slide.shapes)}
+            for n, slide in enumerate(prs.slides, 1)]
     report = {'source': str(args.pptx.resolve()), 'sha256': sha256(args.pptx),
               'width_in': prs.slide_width / 914400, 'height_in': prs.slide_height / 914400,
               'slides': rows, 'explicit_fonts': dict(fonts), 'explicit_font_sizes_pt': dict(sizes),
@@ -109,7 +105,6 @@ def inspect_template(args: argparse.Namespace) -> int:
     write(out / 'template_inventory.json', report)
     print(out / 'template_inventory.json')
     return 0
-
 
 
 def render_pdf_file(pdf: Path, out: Path, pages: str = 'all', dpi: int = 160) -> dict:
@@ -198,6 +193,8 @@ def crop(args: argparse.Namespace) -> int:
     write(args.out / 'crop_report.json', report)
     print(f'Created {len(report)} crops. Axis/legend completeness still requires review.')
     return 0
+
+
 def montage(args: argparse.Namespace) -> int:
     from PIL import Image, ImageDraw
     import re
@@ -206,7 +203,7 @@ def montage(args: argparse.Namespace) -> int:
                      and p.resolve() != args.out.resolve()], key=key)
     if not images: raise ValueError('No images found')
     cols = args.columns
-    if cols < 1 or cols > 10: raise ValueError('columns must be in 1..10')
+    if not 1 <= cols <= 10: raise ValueError('columns must be in 1..10')
     tw, th = 336, 220
     canvas = Image.new('RGB', (cols * tw, math.ceil(len(images)/cols) * th), '#E8ECF1')
     for n, path in enumerate(images):
@@ -218,7 +215,6 @@ def montage(args: argparse.Namespace) -> int:
     args.out.parent.mkdir(parents=True, exist_ok=True); canvas.save(args.out)
     print(args.out)
     return 0
-
 
 
 def render_pptx(args: argparse.Namespace) -> int:
@@ -269,6 +265,8 @@ def render_pptx(args: argparse.Namespace) -> int:
         write(out/'render_report.json',report)
     print(out/'render_report.json')
     return 0
+
+
 def navigator_badge(slide, width, height, ordinal):
     """Inspect text over the template's blue badge, nearest slide layer first."""
     from pptx.enum.shapes import MSO_SHAPE_TYPE
@@ -346,7 +344,7 @@ def audit_pptx(pptx: Path, plan: Path | None = None, *, academic_navigator=False
             if shape.shape_type == MSO_SHAPE_TYPE.GROUP:
                 yield from shape_tree(shape.shapes,True)
 
-    prs = Presentation(pptx); records = []; text_count = 0
+    prs = Presentation(pptx); records = []
     if academic_navigator and prs._element.get('firstSlideNum', '1') != '1':
         errors.append('Academic Navigator physical page numbering must start at 1')
     for i, sl in enumerate(prs.slides, 1):
@@ -354,7 +352,7 @@ def audit_pptx(pptx: Path, plan: Path | None = None, *, academic_navigator=False
             errors.append(f'Slide {i}: bottom-right badge requires a native current-slide field (slidenum)')
         if not sl.has_notes_slide or not sl.notes_slide.notes_text_frame.text.strip():
             errors.append(f'Slide {i}: missing speaker notes')
-        texts = []; images = 0
+        texts = images = 0
         for sh,nested in shape_tree(sl.shapes):
             if sh.width < 0 or sh.height < 0: errors.append(f'Slide {i}: negative shape extent')
             # Children use group-local coordinates. Count them, but do not mistake
@@ -364,15 +362,15 @@ def audit_pptx(pptx: Path, plan: Path | None = None, *, academic_navigator=False
             if sh.shape_type == MSO_SHAPE_TYPE.GROUP:
                 warnings.append(f'Slide {i}: group-child transformations require visual check')
             if sh.rotation: warnings.append(f'Slide {i}: rotated object requires visual check')
-            if sh.has_text_frame and sh.text.strip(): texts.append(sh.text); text_count += 1
+            if sh.has_text_frame and sh.text.strip(): texts += 1
             if sh.shape_type == MSO_SHAPE_TYPE.PICTURE: images += 1
         records.append({'slide': i, 'hidden': sl._element.get('show') == '0',
-                        'native_text_objects': len(texts), 'picture_objects': images})
+                        'native_text_objects': texts, 'picture_objects': images})
     planned_seconds = None
     if plan:
         data = load(plan); rows = data['slides'] if isinstance(data,dict) else data
         if len(rows) != len(records): errors.append('Plan/PPTX slide count mismatch')
-        if len(rows) == len(records):
+        else:
             for actual, planned in zip(records, rows):
                 if actual['hidden'] != bool(planned.get('hidden',False)):
                     errors.append(f'Slide {actual["slide"]}: plan/PPTX hidden status mismatch')
@@ -383,7 +381,7 @@ def audit_pptx(pptx: Path, plan: Path | None = None, *, academic_navigator=False
     return {'pptx': str(pptx.resolve()), 'pptx_sha256': sha256(pptx), 'slides': len(records),
             'plan_sha256': sha256(plan) if plan else None,
             'visible_slides': sum(not r['hidden'] for r in records), 'hidden_slides': sum(r['hidden'] for r in records),
-            'nonempty_native_text_objects': text_count, 'planned_seconds': planned_seconds,
+            'nonempty_native_text_objects': sum(r['native_text_objects'] for r in records), 'planned_seconds': planned_seconds,
             'records': records, 'errors': errors, 'warnings': warnings, 'external_links': external,
             'machine_status': 'fail' if errors else 'pass', 'visual_status': 'pending',
             'limits': ['Box checks do not establish absence of text overflow, overlaps, or clipped legends.',
@@ -397,16 +395,36 @@ def audit(args: argparse.Namespace) -> int:
     return 1 if report['errors'] else 0
 
 
+def add_command(subs, name, func, *paths, **kwargs):
+    command = subs.add_parser(name, **kwargs)
+    command.set_defaults(func=func)
+    for path in paths:
+        command.add_argument('--' + path, type=Path, required=True)
+    return command
+
 
 def parser() -> argparse.ArgumentParser:
-    p=argparse.ArgumentParser(description=__doc__); sub=p.add_subparsers(dest='cmd',required=True)
-    s=sub.add_parser('inspect-template');s.add_argument('--pptx',type=Path,required=True);s.add_argument('--out',type=Path,required=True);s.set_defaults(func=inspect_template)
-    s=sub.add_parser('extract-pdf');s.add_argument('--pdf',type=Path,required=True);s.add_argument('--out',type=Path,required=True);s.add_argument('--pages',default='all');s.set_defaults(func=extract_pdf)
-    s=sub.add_parser('render-pdf');s.add_argument('--pdf',type=Path,required=True);s.add_argument('--out',type=Path,required=True);s.add_argument('--pages',default='all');s.add_argument('--dpi',type=int,default=160);s.set_defaults(func=render_pdf)
-    s=sub.add_parser('crop');s.add_argument('--pdf',type=Path,required=True);s.add_argument('--manifest',type=Path,required=True);s.add_argument('--out',type=Path,required=True);s.add_argument('--dpi',type=int,default=360);s.set_defaults(func=crop)
-    s=sub.add_parser('montage');s.add_argument('--images',type=Path,required=True);s.add_argument('--out',type=Path,required=True);s.add_argument('--columns',type=int,default=4);s.set_defaults(func=montage)
-    s=sub.add_parser('render-pptx');s.add_argument('--pptx',type=Path,required=True);s.add_argument('--out',type=Path,required=True);s.add_argument('--include-hidden',action='store_true');s.add_argument('--dpi',type=int,default=150);s.add_argument('--libreoffice');s.set_defaults(func=render_pptx)
-    s=sub.add_parser('audit');s.add_argument('--academic-navigator',action='store_true',help='Require a native slide number in every template badge');s.add_argument('--pptx',type=Path,required=True);s.add_argument('--plan',type=Path);s.add_argument('--out',type=Path,required=True);s.set_defaults(func=audit)
+    p = argparse.ArgumentParser(description=__doc__)
+    sub = p.add_subparsers(dest='cmd', required=True)
+    add_command(sub, 'inspect-template', inspect_template, 'pptx', 'out')
+    extract = add_command(sub, 'extract-pdf', extract_pdf, 'pdf', 'out')
+    extract.add_argument('--pages', default='all')
+    pdf = add_command(sub, 'render-pdf', render_pdf, 'pdf', 'out')
+    pdf.add_argument('--pages', default='all')
+    pdf.add_argument('--dpi', type=int, default=160)
+    crops = add_command(sub, 'crop', crop, 'pdf', 'manifest', 'out')
+    crops.add_argument('--dpi', type=int, default=360)
+    grid = add_command(sub, 'montage', montage, 'images', 'out')
+    grid.add_argument('--columns', type=int, default=4)
+    render = add_command(sub, 'render-pptx', render_pptx, 'pptx', 'out')
+    render.add_argument('--include-hidden', action='store_true')
+    render.add_argument('--dpi', type=int, default=150)
+    render.add_argument('--libreoffice')
+    audit_cmd = add_command(sub, 'audit', audit)
+    audit_cmd.add_argument('--academic-navigator', action='store_true', help='Require a native slide number in every template badge')
+    audit_cmd.add_argument('--pptx', type=Path, required=True)
+    audit_cmd.add_argument('--plan', type=Path)
+    audit_cmd.add_argument('--out', type=Path, required=True)
     return p
 
 if __name__=='__main__':
